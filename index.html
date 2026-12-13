@@ -183,7 +183,7 @@ const WSUM=SPECIES.reduce((a,s)=>a+s.wt,0);
 
 // ---------- Spielstand ----------
 const KEY='fossilienjaeger1';
-let S={fam:null,xp:0,gang:{},cam:false,found:{},caught:{},home:null,radius:500,test:false,testPos:null};
+let S={dayG:null,fam:null,xp:0,gang:{},cam:false,found:{},caught:{},home:null,radius:500,test:false,testPos:null};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 for(const k in S.caught)if(S.caught[k]<Date.now())delete S.caught[k];
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -283,6 +283,13 @@ function spawnsNear(p,now){
     if(S.caught[id])continue;
     if(S.home&&S.radius&&dist(S.home,{lat,lon})>S.radius)continue;
     out.push({id,lat,lon,sp,until:(slot+1)*SLOT-off});
+  }
+  // Einmal pro Tag wartet eine Trilo-Bande direkt am Startpunkt (20 m entfernt, also sofort in Reichweite)
+  const day=new Date(now).toDateString(),gid='gday'+day;
+  if(!S.caught[gid]){
+    if(!S.dayG||S.dayG.d!==day){const b=hash(gid)%628/100;S.dayG={d:day,lat:p.lat+Math.cos(b)*20/111320,lon:p.lon+Math.sin(b)*20/(111320*Math.cos(rad(p.lat)))};save();
+      setTimeout(()=>toast('Die Trilo-Bande des Tages wartet schon auf dich!'),1500)}
+    const e=new Date(now);e.setHours(24,0,0,0);out.push({id:gid,lat:S.dayG.lat,lon:S.dayG.lon,gang:4,until:e.getTime()});
   }
   return out;
 }
