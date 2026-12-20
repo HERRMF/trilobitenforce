@@ -48,22 +48,28 @@ button.main{background:#e8a31c;font-size:18px;padding:14px 26px}
 .row{display:flex;gap:10px;align-items:center;justify-content:space-between;width:100%;max-width:460px;margin:8px 0;background:rgba(255,255,255,.12);border-radius:14px;padding:10px 14px}
 select{font:inherit;padding:8px;border-radius:10px;border:0}
 .close{margin:10px 0 20px}
-/* Pixel-Action-Look */
-*{border-radius:0!important}
-html,body{font-family:"Courier New",monospace;font-weight:700;background:#14182b}
-.pill,button,#cardBox,.cell,.row,.note,#digWrap,select{border:3px solid #0b0b12;box-shadow:4px 4px 0 #0b0b12}
-.cell{border-width:4px}
-button{text-transform:uppercase;background:#ffd23f}
-button.main{background:#e63b2e;color:#fff;text-shadow:2px 2px 0 #0b0b12;letter-spacing:1px}
-.ov{background:repeating-linear-gradient(0deg,#1d2b53 0 6px,#1a264a 6px 12px)}
-.ov h1{font-size:34px;letter-spacing:1px;color:#ffd23f;text-shadow:3px 3px 0 #e63b2e,6px 6px 0 #0b0b12;transform:skew(-6deg);margin:14px 0}
-.ov h1 span{display:block;font-size:50px;color:#fff;text-align:center}
-.ov h2{text-transform:uppercase;color:#ffd23f;text-shadow:3px 3px 0 #0b0b12}
-.note{background:#0b0b12}
-.bar{height:12px;border:2px solid #0b0b12;background:#3a3a4a}.bar i{background:#3ddc54}
-#cNew,#xpGain{color:#e63b2e;text-transform:uppercase}
-#toast{background:#e63b2e;border:3px solid #0b0b12;text-transform:uppercase}
-canvas{image-rendering:pixelated}
+/* Moderner Look */
+html,body{font-family:"Segoe UI",Roboto,system-ui,sans-serif;background:#0f172a}
+.pill{background:rgba(255,255,255,.84);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:18px;box-shadow:0 6px 24px rgba(15,23,42,.25)}
+button{border-radius:16px;background:#fff;box-shadow:0 4px 14px rgba(15,23,42,.25);font-weight:700}
+button.main{background:linear-gradient(135deg,#ff9a3c,#e63b2e);color:#fff;border-radius:22px;box-shadow:0 8px 24px rgba(230,59,46,.45)}
+.ov{background:radial-gradient(120% 80% at 50% 0%,#3b4a66,#0f172a)}
+.ov h1{font-size:30px;font-weight:900;letter-spacing:2px;margin:14px 0;text-align:center;background:linear-gradient(90deg,#ffd23f,#ff7a18);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ov h1 span{display:block;font-size:52px;letter-spacing:4px;line-height:1}
+.ov h2{font-weight:800}
+.note{background:rgba(255,255,255,.1);border-radius:16px}
+.row{border-radius:16px}
+.bar{height:10px;border-radius:5px;background:rgba(15,23,42,.15)}.bar i{background:linear-gradient(90deg,#34d399,#10b981);border-radius:5px}
+#cardBox{border-radius:26px;background:#fff;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#cardBox .fact{background:#f1f5f9;border-radius:14px}
+.cell{border-radius:18px;background:#fff}.cell.no{background:#334155;color:#94a3b8}
+#toast{background:rgba(15,23,42,.92);border-radius:22px;font-weight:600}
+#cNew,#xpGain{color:#e63b2e}
+#digWrap{border-radius:26px}
+#quiz{justify-content:center}
+#qzQ{font-size:24px;font-weight:700;text-align:center;margin:18px 0;max-width:460px;line-height:1.3}
+#qzA{display:flex;flex-direction:column;gap:12px;width:100%;max-width:460px}
+#qzA button{font-size:19px;padding:16px}
 #fight{padding:0;background:#000;touch-action:none;overflow:hidden}
 #vid,#fcv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #vid{display:none}
@@ -77,7 +83,7 @@ canvas{image-rendering:pixelated}
 #kidsP{position:fixed;top:78px;left:10px;font-size:13px;display:none;max-width:70%}
 #kidsP div{padding:3px 0}#kidsP button{padding:6px 10px;font-size:13px;margin-top:4px}
 #msg{z-index:60;justify-content:center}
-#msgBox{background:#ffd23f;color:#0b0b12;border:4px solid #0b0b12;box-shadow:6px 6px 0 #e63b2e;padding:18px;max-width:440px;width:100%;text-align:center}
+#msgBox{border-radius:22px;background:#ffd23f;color:#0b0b12;border:4px solid #0b0b12;box-shadow:6px 6px 0 #e63b2e;padding:18px;max-width:440px;width:100%;text-align:center}
 #msgT{font-size:24px;margin:14px 0;word-break:break-word}
 .row input{font:inherit;padding:8px;border:0;width:150px}
 .col{flex-direction:column;align-items:stretch}.col label{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -117,6 +123,8 @@ canvas{image-rendering:pixelated}
   <div id="fTop" class="pill"></div><div id="boom"></div>
   <div id="fBtns"><button id="fCam">📷 Kamera</button><span id="fWeap" class="pill"></span><button id="fX">Flucht</button></div>
 </div>
+
+<div class="ov" id="quiz"><h2 id="qzT"></h2><div id="qzQ"></div><div id="qzA"></div><button class="close" id="qzX">Abbrechen</button></div>
 
 <div class="ov" id="card">
   <div id="cardBox">
@@ -183,7 +191,7 @@ const WSUM=SPECIES.reduce((a,s)=>a+s.wt,0);
 
 // ---------- Spielstand ----------
 const KEY='fossilienjaeger1';
-let S={dayG:null,fam:null,xp:0,gang:{},cam:false,found:{},caught:{},home:null,radius:500,test:false,testPos:null};
+let S={spec:{},digs:0,bonusG:null,dayG:null,fam:null,xp:0,gang:{},cam:false,found:{},caught:{},home:null,radius:500,test:false,testPos:null};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 for(const k in S.caught)if(S.caught[k]<Date.now())delete S.caught[k];
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -246,10 +254,7 @@ function drawTrilobite(c,H,a){
     for(const[col,lw]of[[line,H*.07],[a.c1,H*.04]]){c.strokeStyle=col;c.lineWidth=lw;c.beginPath();c.moveTo(0,y0);c.lineTo(0,y1);c.stroke();
       for(const p of pts){c.beginPath();c.moveTo(0,y1);c.quadraticCurveTo(p[0],y1,p[0],p[1]);c.stroke()}}}
 }
-function drawFossil(c,sp,R,res){ // erst klein zeichnen, dann ohne Glaettung vergroessern = Pixelgrafik
-  res=res||56;const o=document.createElement('canvas');o.width=o.height=res;const oc=o.getContext('2d');
-  oc.translate(res/2,res/2);(sp.grp==='A'?drawAmmonite:drawTrilobite)(oc,res*.48,sp.art);
-  c.imageSmoothingEnabled=false;c.drawImage(o,-R/.96,-R/.96,R/.48,R/.48)}
+function drawFossil(c,sp,R){(sp.grp==='A'?drawAmmonite:drawTrilobite)(c,R,sp.art)}
 const thumbs={};
 function thumb(sp,size,sil){
   const k=sp.id+size+(sil||'');if(thumbs[k])return thumbs[k];
@@ -274,9 +279,9 @@ function spawnsNear(p,now){
   const out=[],cx=Math.floor(p.lon/DLON),cy=Math.floor(p.lat/DLAT);
   for(let dx=-5;dx<=5;dx++)for(let dy=-5;dy<=5;dy++){
     const ix=cx+dx,iy=cy+dy,off=hash(ix+','+iy)%SLOT,slot=Math.floor((now+off)/SLOT),id=ix+'_'+iy+'_'+slot,r=rng(hash(id));
-    const rg=rng(hash('g'+id));
-    if(rg()<.08&&!S.caught['g'+id]){const lat=(iy+.1+.8*rg())*DLAT,lon=(ix+.1+.8*rg())*DLON; // Trilo-Bande
-      if(!(S.home&&S.radius&&dist(S.home,{lat,lon})>S.radius))out.push({id:'g'+id,lat,lon,gang:2+Math.floor(rg()*3),until:(slot+1)*SLOT-off})}
+    const rq=rng(hash('q'+id));
+    if(rq()<.06&&!S.caught['q'+id]){const lat=(iy+.1+.8*rq())*DLAT,lon=(ix+.1+.8*rq())*DLON; // Einhorn / Regenbogen (nur mit Quiz)
+      if(!(S.home&&S.radius&&dist(S.home,{lat,lon})>S.radius))out.push({id:'q'+id,lat,lon,spec:rq()<.4?'U':'R',until:(slot+1)*SLOT-off})}
     if(r()>.5)continue;
     const lat=(iy+.1+.8*r())*DLAT,lon=(ix+.1+.8*r())*DLON;let w=r()*WSUM,sp=SPECIES[0];
     for(const s of SPECIES){w-=s.wt;if(w<=0){sp=s;break}}
@@ -284,6 +289,7 @@ function spawnsNear(p,now){
     if(S.home&&S.radius&&dist(S.home,{lat,lon})>S.radius)continue;
     out.push({id,lat,lon,sp,until:(slot+1)*SLOT-off});
   }
+  if(S.bonusG&&!S.caught[S.bonusG.id]&&S.bonusG.until>now)out.push({...S.bonusG,gang:3}); // Bande nach drei Funden
   // Einmal pro Tag wartet eine Trilo-Bande direkt am Startpunkt (20 m entfernt, also sofort in Reichweite)
   const day=new Date(now).toDateString(),gid='gday'+day;
   if(!S.caught[gid]){
@@ -295,7 +301,8 @@ function spawnsNear(p,now){
 }
 
 // ---------- Karte ----------
-const cv=$('map'),ctx=cv.getContext('2d');let dpr=1,W=0,H=0,Z=17;const TS=1.5;
+const cv=$('map'),ctx=cv.getContext('2d');let dpr=1,W=0,H=0,Z=17,TS=1.5,zf=17;
+function setZoom(v){zf=Math.max(14,Math.min(20,v));Z=Math.min(19,Math.floor(zf));TS=1.5*2**(zf-Z)} // stufenlos: ganze Kachelstufe + Vergroesserung
 function resize(){dpr=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr}
 addEventListener('resize',resize);resize();
 const tiles=new Map();
@@ -325,8 +332,10 @@ function draw(now){
     const near=inRange.has(s.id),y=y0s+Math.sin(now/400+x)*3,left=s.until-Date.now();
     if(left<180000&&Math.floor(now/400)%2)ctx.globalAlpha=.45;
     if(near){ctx.beginPath();ctx.arc(x,y,30+Math.sin(now/200)*5,0,7);ctx.fillStyle='rgba(255,220,80,.55)';ctx.fill()}
-    if(s.gang){ctx.fillStyle='#ff5fa2';ctx.fillRect(x-22,y-22,44,44);ctx.lineWidth=4;ctx.strokeStyle='#0b0b12';ctx.strokeRect(x-22,y-22,44,44);drawTrilo(ctx,x,y+19,36,now/1000,'#ffd6e8',0);ctx.globalAlpha=1;continue}
-    ctx.beginPath();ctx.arc(x,y,22,0,7);ctx.fillStyle='#efe3cc';ctx.fill();ctx.lineWidth=5;ctx.strokeStyle=RAR[s.sp.rar].c;ctx.stroke();
+    if(s.spec){ctx.shadowColor='rgba(15,23,42,.45)';ctx.shadowBlur=10;ctx.shadowOffsetY=3;ctx.beginPath();ctx.arc(x,y,25,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.shadowColor='transparent';
+      ctx.lineWidth=4;ctx.strokeStyle='#ec4899';ctx.stroke();ctx.save();ctx.translate(x,y+2);drawSpec(ctx,s.spec,19);ctx.restore();ctx.globalAlpha=1;continue}
+    if(s.gang){ctx.shadowColor='rgba(15,23,42,.45)';ctx.shadowBlur=10;ctx.shadowOffsetY=3;ctx.beginPath();ctx.arc(x,y,25,0,7);ctx.fillStyle='#ff5fa2';ctx.fill();ctx.shadowColor='transparent';ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.stroke();drawTrilo(ctx,x,y+19,36,now/1000,'#ffd6e8',0);ctx.globalAlpha=1;continue}
+    ctx.shadowColor='rgba(15,23,42,.45)';ctx.shadowBlur=10;ctx.shadowOffsetY=3;ctx.beginPath();ctx.arc(x,y,23,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.shadowColor='transparent';ctx.lineWidth=5;ctx.strokeStyle=RAR[s.sp.rar].c;ctx.stroke();
     const sil=thumb(s.sp.grp==='A'?BYID.dactylioceras:BYID.calymene,64,'#4a3a2c');ctx.drawImage(sil,x-16,y-16,32,32);
     ctx.globalAlpha=1;
   }
@@ -358,21 +367,27 @@ function tick(){
   inRange=nowIn;
   const out=S.home&&S.radius&&dist(S.home,pos)>S.radius;
   if(best){$('arrow').style.visibility='visible';$('arrow').style.transform='rotate('+bearing(pos,best)+'rad)';
-    $('nearT').textContent=bd<=CATCH?(best.gang?'Trilo-Bande in Reichweite – ANGRIFF!':'Fossil in Reichweite – antippen!'):(best.gang?'Trilo-Bande: ':'Nächstes Fossil: ')+Math.round(bd/5)*5+' m'}
+    $('nearT').textContent=bd<=CATCH?nm(best)+' in Reichweite – antippen!':(best.spec||best.gang?nm(best):'Nächstes Fossil')+': '+Math.round(bd/5)*5+' m'}
   else{$('arrow').style.visibility='hidden';$('nearT').textContent=out?'Du bist außerhalb des Spielgebiets – geh zurück!':'Hier ist gerade nichts – lauf ein Stück weiter!'}
   $('gps').textContent=(FK&&S.fam.role!=='E'?'👪 Eltern sehen dich · ':'')+(S.test?'🧪 Testmodus':acc>40?'📡 GPS ungenau (±'+Math.round(acc)+' m)':'📡 GPS ok');
 }
 // Tippen auf die Karte
-let dn=null;
-cv.addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY]});
+let dn=null,pinch=null;const pts=new Map();
+cv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);dn=pts.size===1?[e.clientX,e.clientY]:null;
+  if(pts.size===2){const[a,b]=[...pts.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,z:zf}}});
+cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pinch&&pts.size===2){const[a,b]=[...pts.values()];setZoom(pinch.z+Math.log2((Math.hypot(a[0]-b[0],a[1]-b[1])||1)/pinch.d))}});
+cv.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);pinch=null;dn=null});
 cv.addEventListener('pointerup',e=>{
+  pts.delete(e.pointerId);if(pinch){if(pts.size<2)pinch=null;dn=null;return}
   if(!dn||!pos||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>12)return;
   let hit=null,hd=34;
   for(const s of spawns){const[x,y]=toScr(s.lat,s.lon),d=Math.hypot(x-e.clientX,y-e.clientY);if(d<hd){hd=d;hit=s}}
-  if(hit){const d=dist(pos,hit);if(d<=CATCH)(hit.gang?openFight(hit,d):openDig(hit));else toast('Noch '+Math.round(d-CATCH+1)+' m – geh näher ran!')}
+  if(hit){const d=dist(pos,hit);if(d<=CATCH)(hit.spec?openQuiz(hit):hit.gang?openFight(hit,d):openDig(hit));else toast('Noch '+Math.round(d-CATCH+1)+' m – geh näher ran!')}
   else if(S.test)target=unproj((e.clientX+view.x0)/TS,(e.clientY+view.y0)/TS,Z);
 });
-$('zi').onclick=()=>{Z=Math.min(19,Z+1)};$('zo').onclick=()=>{Z=Math.max(14,Z-1)};
+$('zi').onclick=()=>setZoom(Math.round(zf)+1);$('zo').onclick=()=>setZoom(Math.round(zf)-1);
+cv.addEventListener('wheel',e=>setZoom(zf-e.deltaY*.002));
 
 // ---------- Ton / Hinweise ----------
 let AC;function snd(f,d,type,v){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type||'square';o.frequency.value=f;g.gain.value=v||.05;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
@@ -414,7 +429,11 @@ $('digR').addEventListener('pointerup',()=>{if(dig)dig.last=null});
 $('digX').onclick=()=>{dig=null;show('dig',false)};
 function finishDig(){
   const s=dig.s,sp=s.sp,first=!S.found[sp.id],xp=RAR[sp.rar].xp*(first?2:1),l0=level();
-  S.found[sp.id]=(S.found[sp.id]||0)+1;S.caught[s.id]=s.until;S.xp+=xp;save();
+  S.found[sp.id]=(S.found[sp.id]||0)+1;S.caught[s.id]=s.until;S.xp+=xp;
+  S.digs=(S.digs||0)+1;
+  if(S.digs>=3&&pos){S.digs=0;const b=Math.random()*6.28;S.bonusG={id:'gb'+Date.now(),lat:pos.lat+Math.cos(b)*20/111320,lon:pos.lon+Math.sin(b)*20/(111320*Math.cos(rad(pos.lat))),until:Date.now()+30*60000};
+    setTimeout(()=>toast('💥 Die Trilo-Bande greift an!'),2500)}
+  save();
   dig=null;show('dig',false);
   [523,659,784,1047].forEach((f,i)=>setTimeout(()=>snd(f,.2,'sine',.12),i*110));
   showCard(sp,first?'✨ NEU in deiner Sammlung! ✨':'','+'+xp+' Punkte'+(first?' (doppelt für den ersten Fund)':'')+(level()>l0?' · Aufstieg: '+title()+'!':''),'Einpacken!');
@@ -449,7 +468,7 @@ function openFight(s,d){
      charge:-1,swing:0,cool:0,shake:0,recoil:0,got:[],done:false,broken:false,combo:0,comboT:0,pd:null,mv:0,last:performance.now()};
   for(let i=0;i<n;i++)F.tr.push({i:(hash(s.id)+i)%4,a:-i*(ham?.45:.11),r:ham?2.4:7.5,w:ham?.6:.22,dir:1,ph:i*1.7,q:0,st:0,tm:0,vy:0,y:0,x:0,z:9,spin:0});
   if(!ham)for(let i=0;i<3;i++){const a=(i-1)*.7+.2,r=6.5+i*1.2;F.bar.push({x:Math.sin(a)*r,z:Math.cos(a)*r,on:true,fuse:-1})}
-  fcv.width=180;fcv.height=Math.round(180*innerHeight/innerWidth);F.W=180;F.H=fcv.height;F.f=170;
+  F.W=180;F.H=Math.round(180*innerHeight/innerWidth);F.k=Math.min(2,window.devicePixelRatio||1)*innerWidth/180;fcv.width=Math.round(F.W*F.k);fcv.height=Math.round(F.H*F.k);F.f=170;
   $('fWeap').textContent=ham?'🔨 Holzhammer':'💣 Kanone';show('fight');addEventListener('deviceorientation',onOri);
   if(S.cam)camOn();requestAnimationFrame(floop);
   toast(ham?'Tippen = Zuhauen!':'Halten = Aufladen, Loslassen = Feuer!');
@@ -499,12 +518,15 @@ function floop(now){
 }
 function drawFight(dt){
   const c=fx,W=F.W,H=F.H;F.hor=H/2+Math.tan(Math.max(-1.1,Math.min(1.1,F.pitch)))*F.f;const hor=Math.round(F.hor);
-  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);
+  c.setTransform(F.k,0,0,F.k,0,0);c.clearRect(-20,-20,W+40,H+40);
   if(F.shake>0)c.translate((Math.random()-.5)*F.shake*16,(Math.random()-.5)*F.shake*16);
   if(!F.cam){
-    c.fillStyle='#4cc9f0';c.fillRect(-9,-9,W+18,hor+9);
-    for(let x=-8;x<W+8;x+=2){const a=F.yaw+Math.atan((x-W/2)/F.f),h=10+6*Math.sin(a*3)+4*Math.sin(a*7+1)+3*Math.sin(a*13);c.fillStyle='#2d6a4f';c.fillRect(x,hor-h,2,h+1)}
-    for(let y=Math.max(hor,-9);y<H+9;y++){const z=CAMH*F.f/(y-hor+.5);c.fillStyle=Math.floor(z*.8)%2?'#d9b25f':'#c9a24e';c.fillRect(-9,y,W+18,1)}
+    const sg=c.createLinearGradient(0,hor-H*.7,0,hor);sg.addColorStop(0,'#38bdf8');sg.addColorStop(1,'#fef3c7');c.fillStyle=sg;c.fillRect(-9,-9,W+18,hor+9);
+    const sun=prj(Math.sin(.6)*90,22,Math.cos(.6)*90);if(sun){c.fillStyle='rgba(255,255,255,.35)';c.beginPath();c.arc(sun.x,sun.y,13,0,7);c.fill();c.fillStyle='#fff7d6';c.beginPath();c.arc(sun.x,sun.y,8,0,7);c.fill()}
+    for(const[col,amp,fr,off]of[['#9fd3b4',9,2.3,2],['#3f9a6b',6,3,0]]){c.fillStyle=col;c.beginPath();c.moveTo(-9,hor+1);
+      for(let x=-9;x<=W+9;x+=1.5){const a=F.yaw+Math.atan((x-W/2)/F.f);c.lineTo(x,hor-(amp+3+amp*Math.sin(a*fr+off)+amp*.5*Math.sin(a*fr*2.7+1+off)))}c.lineTo(W+9,hor+1);c.fill()}
+    const gg=c.createLinearGradient(0,hor,0,H);gg.addColorStop(0,'#f1dc9c');gg.addColorStop(1,'#d4a94f');c.fillStyle=gg;c.fillRect(-9,hor,W+18,H-hor+9);
+    c.fillStyle='rgba(120,80,20,.09)';for(let y=Math.max(hor,-9);y<H+9;y+=.5){if(Math.floor(CAMH*F.f/(y-hor+.5)*.8)%2)c.fillRect(-9,y,W+18,.5)}
   }
   for(const k of F.crat){const p=prj(k.x,0,k.z);if(p){c.fillStyle='rgba(20,15,10,.6)';c.beginPath();c.ellipse(p.x,p.y,k.r*p.k,k.r*p.k*.3,0,0,7);c.fill()}}
   if(F.charge>=0&&!F.ball){const a=aim(Math.min(1,(F.t-F.charge)/.9)),p=prj(a.x,0,a.z);
@@ -541,7 +563,7 @@ function endFight(){
   const n=f.got.length,all=n===f.tr.length,xp=n*30+(all?40:0),l0=level();
   S.caught[f.s.id]=f.s.until;for(const i of f.got)S.gang[i]=(S.gang[i]||0)+1;S.xp+=xp;save();
   const c=$('cImg').getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,400,400);c.imageSmoothingEnabled=false;
-  const o=document.createElement('canvas');o.width=o.height=80;const oc=o.getContext('2d');f.got.forEach((i,k)=>drawTrilo(oc,40+(k-(n-1)/2)*19,66,44,k,GANG[i].c,0));c.drawImage(o,0,0,400,400);
+  f.got.forEach((i,k)=>drawTrilo(c,200+(k-(n-1)/2)*95,335,225,k,GANG[i].c,0));
   $('cNew').textContent=all?'💥 Ganze Bande erwischt! 💥':n?'Der Rest ist entwischt!':'Alle entwischt!';
   $('cName').textContent=n+' von '+f.tr.length+' geschnappt';$('cRar').textContent='Trilo-Bande';$('cRar').style.background='#ff5fa2';
   $('cMeta').textContent=f.ham?'Mit dem Holzhammer platt geklopft':'Mit der Kanone weggepustet';
@@ -550,13 +572,93 @@ function endFight(){
   if(n)[523,659,784,1047].forEach((q,i)=>setTimeout(()=>snd(q,.2,'sine',.12),i*110));
 }
 
+// ---------- Einhorn und Regenbogen (nur mit bestandenem Quiz) ----------
+const RB=['#ef4444','#f97316','#facc15','#22c55e','#06b6d4','#3b82f6','#a855f7'];
+function nm(s){return s.spec?(s.spec==='U'?'Einhorn':'Regenbogen'):s.gang?'Trilo-Bande':'Fossil'}
+function drawRainbow(c,R){
+  c.lineCap='butt';RB.forEach((col,i)=>{c.beginPath();c.arc(0,R*.4,R*(.92-i*.095),Math.PI,2*Math.PI);c.lineWidth=R*.1;c.strokeStyle=col;c.stroke()});
+  c.fillStyle='#fff';c.strokeStyle='#cbd5e1';c.lineWidth=R*.03;
+  for(const s of[-1,1]){c.beginPath();for(const[x,y,r]of[[.62,.42,.2],[.82,.46,.16],[.44,.48,.15],[.63,.3,.15]]){c.moveTo(s*x*R+r*R,y*R);c.arc(s*x*R,y*R,r*R,0,7)}c.stroke();c.fill()}
+}
+function drawUnicorn(c,R){
+  const ol='#8b7fb5';c.lineJoin='round';c.lineCap='round';c.strokeStyle=ol;c.lineWidth=R*.035;
+  RB.forEach((col,i)=>{c.beginPath();c.moveTo(-.5*R,-.05*R);c.quadraticCurveTo((-1.0+i*.035)*R,(-.1+i*.03)*R,(-.92+i*.07)*R,(.62-i*.02)*R);c.strokeStyle=col;c.lineWidth=R*.07;c.stroke()});
+  c.strokeStyle=ol;c.lineWidth=R*.035;const g=c.createLinearGradient(0,-R,0,R);g.addColorStop(0,'#fff');g.addColorStop(1,'#e9e4ff');c.fillStyle=g;
+  for(const x of[-.42,-.2,.18,.4]){c.beginPath();c.roundRect((x-.07)*R,.15*R,.14*R,.72*R,.05*R);c.fill();c.stroke();c.fillStyle='#f5c542';c.fillRect((x-.07)*R,.78*R,.14*R,.09*R);c.fillStyle=g}
+  c.beginPath();c.ellipse(0,.08*R,.56*R,.32*R,0,0,7);c.fill();c.stroke();
+  c.beginPath();c.moveTo(.26*R,-.05*R);c.lineTo(.5*R,-.68*R);c.lineTo(.78*R,-.5*R);c.lineTo(.52*R,.14*R);c.closePath();c.fill();c.stroke();
+  c.beginPath();c.moveTo(.5*R,-.8*R);c.lineTo(.56*R,-.98*R);c.lineTo(.66*R,-.8*R);c.closePath();c.fill();c.stroke();
+  c.beginPath();c.ellipse(.72*R,-.6*R,.27*R,.17*R,.4,0,7);c.fill();c.stroke();
+  c.beginPath();c.moveTo(.7*R,-.76*R);c.lineTo(.95*R,-1.12*R);c.lineTo(.82*R,-.72*R);c.closePath();c.fillStyle='#f5c542';c.fill();c.strokeStyle='#b7860b';c.stroke();
+  RB.forEach((col,i)=>{c.beginPath();c.arc((.5-i*.045)*R,(-.72+i*.11)*R,.085*R,0,7);c.fillStyle=col;c.fill()});
+  c.fillStyle='#312e81';c.beginPath();c.arc(.76*R,-.64*R,.035*R,0,7);c.fill();
+}
+function drawSpec(c,k,R){c.save();if(k==='U'){c.scale(.86,.86);c.translate(0,R*.12);drawUnicorn(c,R)}else drawRainbow(c,R);c.restore()}
+// Fragen fuer etwa 8-Jaehrige; die erste Antwort ist jeweils die richtige
+const QUIZ=[
+ ['Was ist ein Fossil?','Ein versteinerter Rest eines Lebewesens','Ein Stein aus dem Weltall','Ein Werkzeug aus der Steinzeit'],
+ ['Wo lebten die Trilobiten?','Im Meer','Im Wald','In der Wüste'],
+ ['Mit welchen Tieren von heute sind Ammoniten am nächsten verwandt?','Mit Tintenfischen','Mit Krokodilen','Mit Vögeln'],
+ ['Welche Form hat die Schale eines Ammoniten?','Eine Spirale','Ein Würfel','Ein Stern'],
+ ['Wie nennt man Forscher, die Fossilien untersuchen?','Paläontologen','Astronauten','Meteorologen'],
+ ['Wer lebte zuerst auf der Erde?','Die Trilobiten','Die Dinosaurier','Die Mammuts'],
+ ['Trilobit heißt „Dreilapper“. In wie viele Längsteile ist sein Körper geteilt?','3','2','5'],
+ ['Wie viel ist 7 + 8?','15','14','16'],
+ ['Wie viel ist 6 · 4?','24','20','28'],
+ ['Wie viel ist 9 · 3?','27','24','21'],
+ ['Wie viel ist 100 − 37?','63','73','67'],
+ ['Wie viel ist 45 + 30?','75','65','85'],
+ ['Was ist die Hälfte von 50?','25','20','15'],
+ ['Was ist das Doppelte von 16?','32','30','36'],
+ ['Wie viele Ecken hat ein Dreieck?','3','4','5'],
+ ['Wie viele Minuten hat eine Stunde?','60','100','30'],
+ ['Wie viele Tage hat eine Woche?','7','5','10'],
+ ['Welcher Monat kommt nach dem März?','April','Mai','Februar'],
+ ['Wie viele Beine hat eine Spinne?','8','6','10'],
+ ['Welches Tier legt Eier?','Das Huhn','Der Hund','Die Kuh'],
+ ['Welches dieser Tiere ist ein Säugetier?','Der Delfin','Der Hai','Die Forelle'],
+ ['Was brauchen Pflanzen zum Wachsen?','Licht und Wasser','Dunkelheit und Sand','Nur Wind'],
+ ['Woraus besteht Eis?','Aus gefrorenem Wasser','Aus Glas','Aus Salz'],
+ ['Auf welchem Planeten leben wir?','Auf der Erde','Auf dem Mars','Auf dem Mond'],
+ ['Wann kann man einen Regenbogen sehen?','Wenn die Sonne scheint und es regnet','Nur in der Nacht','Nur wenn es schneit'],
+ ['Wie viele Farben zählt man meistens beim Regenbogen?','7','4','12'],
+ ['Wie heißt die Hauptstadt von Deutschland?','Berlin','München','Hamburg'],
+ ['Welches Wort ist ein Nomen (Namenwort)?','Stein','laufen','schnell'],
+ ['Wie schreibt man es richtig?','Fahrrad','Farrad','Fahrad'],
+ ['Was ist das Gegenteil von „hart“?','weich','schwer','kalt']
+];
+let QZ=null;
+function openQuiz(s){const pool=QUIZ.slice(),qs=[];for(let i=0;i<3;i++)qs.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);QZ={s,qs,i:0,lock:false};show('quiz');quizShow()}
+function quizShow(){
+  const q=QZ.qs[QZ.i];$('qzT').textContent=(QZ.s.spec==='U'?'🦄 Einhorn-Quiz':'🌈 Regenbogen-Quiz')+' · Frage '+(QZ.i+1)+' von 3';$('qzQ').textContent=q[0];
+  const box=$('qzA');box.innerHTML='';
+  q.slice(1).map((t,k)=>[t,k===0]).sort(()=>Math.random()-.5).forEach(([t,ok])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>quizAns(b,ok);box.appendChild(b)});
+}
+function quizAns(b,ok){
+  if(!QZ||QZ.lock)return;QZ.lock=true;b.style.background=ok?'#34d399':'#f87171';
+  if(ok){snd(784,.15,'sine',.12);setTimeout(()=>{if(!QZ)return;QZ.lock=false;if(++QZ.i<3)quizShow();else quizWin()},700)}
+  else{snd(160,.3,'sawtooth',.1);const right=QZ.qs[QZ.i][1];[...$('qzA').children].forEach(x=>{if(x.textContent===right)x.style.background='#34d399'});
+    setTimeout(()=>{show('quiz',false);QZ=null;toast('Leider falsch – versuch es gleich noch einmal!')},2200)}
+}
+$('qzX').onclick=()=>{QZ=null;show('quiz',false)};
+function quizWin(){
+  const s=QZ.s,k=s.spec,first=!S.spec[k],xp=first?100:40,l0=level();QZ=null;show('quiz',false);
+  S.spec[k]=(S.spec[k]||0)+1;S.caught[s.id]=s.until;S.xp+=xp;save();
+  const c=$('cImg').getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,400,400);c.translate(200,210);drawSpec(c,k,175);
+  $('cNew').textContent=first?'✨ Freigeschaltet! ✨':'';$('cName').textContent=nm(s);$('cRar').textContent='Quiz-Belohnung';$('cRar').style.background='#ec4899';
+  $('cMeta').textContent='Alle 3 Fragen richtig beantwortet';
+  $('cFact').textContent=k==='U'?'Einhörner gibt es nur in Geschichten. Aber der Narwal trägt wirklich einen langen, gedrehten Stoßzahn – früher hielt man ihn für das Horn eines Einhorns.':'Ein Regenbogen entsteht, wenn Sonnenlicht in Regentropfen gebrochen wird. Dabei wird das weiße Licht in seine Farben zerlegt.';
+  $('xpGain').textContent='+'+xp+' Punkte'+(level()>l0?' · Aufstieg: '+title()+'!':'');$('cOk').textContent='Juhu!';show('card');hud();
+  [523,659,784,1047,1319].forEach((q,i)=>setTimeout(()=>snd(q,.2,'sine',.12),i*110));
+}
+
 // ---------- Level / Sammlung ----------
 function level(){return 1+Math.floor(Math.sqrt(S.xp/40))}
 function title(){return TITLES[Math.min(TITLES.length-1,Math.floor((level()-1)/2))]}
 function hud(){
   const L=level(),a=40*(L-1)**2,b=40*L*L;
   $('lvlT').textContent='Stufe '+L+' · '+title();$('xpB').style.width=((S.xp-a)/(b-a)*100)+'%';
-  $('cnt').textContent=Object.keys(S.found).length+' von '+SPECIES.length+' Arten · '+S.xp+' Punkte';
+  $('cnt').textContent=Object.keys(S.found).length+' von '+SPECIES.length+' Arten · '+S.xp+' Punkte · Bande in '+(3-(S.digs||0))+(3-(S.digs||0)===1?' Fund':' Funden');
 }
 $('bCol').onclick=()=>{
   const g=$('grid');g.innerHTML='';
@@ -567,8 +669,12 @@ $('bCol').onclick=()=>{
     d.onclick=()=>n?showCard(sp,'','Gefunden: '+n+' ×','Schließen'):toast('Noch nicht gefunden – '+RAR[sp.rar].n.toLowerCase()+'!');
     g.appendChild(d)}
   GANG.forEach((gm,i)=>{const n=S.gang[i],d=document.createElement('div');d.className='cell'+(n?'':' no');d.style.borderColor='#ff5fa2';
-    const c=document.createElement('canvas');c.width=c.height=48;drawTrilo(c.getContext('2d'),24,45,40,0,n?gm.c:'#4a3a2c',0);d.appendChild(c);
+    const c=document.createElement('canvas');c.width=c.height=160;drawTrilo(c.getContext('2d'),80,150,135,0,n?gm.c:'#4a3a2c',0);d.appendChild(c);
     d.appendChild(document.createTextNode(n?gm.n+' ×'+n:'???'));g.appendChild(d)});
+  for(const k of['U','R']){const n=S.spec[k],d=document.createElement('div');d.className='cell'+(n?'':' no');d.style.borderColor='#ec4899';
+    const c=document.createElement('canvas');c.width=c.height=160;const x=c.getContext('2d');x.translate(80,84);drawSpec(x,k,66);
+    if(!n){x.globalCompositeOperation='source-in';x.fillStyle='#1e293b';x.fillRect(-99,-99,199,199)}
+    d.appendChild(c);d.appendChild(document.createTextNode(n?nm({spec:k})+' ×'+n:'??? (Quiz)'));g.appendChild(d)}
   show('col');
 };
 $('colX').onclick=()=>show('col',false);
