@@ -294,6 +294,7 @@ function spawnsNear(p,now){
     out.push({id,lat,lon,sp,until:(slot+1)*SLOT-off});
   }
   if(S.bonusG&&!S.caught[S.bonusG.id]&&S.bonusG.until>now)out.push({...S.bonusG,gang:3}); // Bande nach drei Funden
+  if(S.bossG&&!S.caught[S.bossG.id]&&S.bossG.until>now)out.push({...S.bossG,gang:1,boss:true}); // Endgegner nach drei Bandenkaempfen
   // Einmal pro Tag wartet eine Trilo-Bande direkt am Startpunkt (20 m entfernt, also sofort in Reichweite)
   const day=new Date(now).toDateString(),gid='gday'+day;
   if(!S.caught[gid]){
@@ -338,7 +339,7 @@ function draw(now){
     if(near){ctx.beginPath();ctx.arc(x,y,30+Math.sin(now/200)*5,0,7);ctx.fillStyle='rgba(255,220,80,.55)';ctx.fill()}
     if(s.spec){ctx.shadowColor='rgba(15,23,42,.45)';ctx.shadowBlur=10;ctx.shadowOffsetY=3;ctx.beginPath();ctx.arc(x,y,25,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.shadowColor='transparent';
       ctx.lineWidth=4;ctx.strokeStyle='#ec4899';ctx.stroke();ctx.save();ctx.translate(x,y+2);drawSpec(ctx,s.spec,19);ctx.restore();ctx.globalAlpha=1;continue}
-    if(s.gang){ctx.shadowColor='rgba(15,23,42,.45)';ctx.shadowBlur=10;ctx.shadowOffsetY=3;ctx.beginPath();ctx.arc(x,y,25,0,7);ctx.fillStyle='#ff5fa2';ctx.fill();ctx.shadowColor='transparent';ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.stroke();drawTrilo(ctx,x,y+19,36,now/1000,'#ffd6e8',0);ctx.globalAlpha=1;continue}
+    if(s.gang){ctx.shadowColor='rgba(15,23,42,.45)';ctx.shadowBlur=10;ctx.shadowOffsetY=3;ctx.beginPath();ctx.arc(x,y,25,0,7);ctx.fillStyle=s.boss?'#b91c1c':'#ff5fa2';ctx.fill();ctx.shadowColor='transparent';ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.stroke();if(s.boss){ctx.drawImage(thumb(BYID.isotelus,64),x-19,y-19,38,38);ctx.font='18px sans-serif';ctx.textAlign='center';ctx.fillText('👑',x,y-22);ctx.textAlign='start'}else drawTrilo(ctx,x,y+19,36,now/1000,'#ffd6e8',0);ctx.globalAlpha=1;continue}
     ctx.shadowColor='rgba(15,23,42,.45)';ctx.shadowBlur=10;ctx.shadowOffsetY=3;ctx.beginPath();ctx.arc(x,y,23,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.shadowColor='transparent';ctx.lineWidth=5;ctx.strokeStyle=RAR[s.sp.rar].c;ctx.stroke();
     const sil=thumb(s.sp.grp==='A'?BYID.dactylioceras:BYID.calymene,64,'#4a3a2c');ctx.drawImage(sil,x-16,y-16,32,32);
     ctx.globalAlpha=1;
@@ -469,11 +470,13 @@ function drawTrilo(c,x,y,h,t,col,q,spin){ // Figur nach der Kinderzeichnung: run
   c.fillStyle='#2b3fae';c.beginPath();c.arc(.03*h,-.68*h,.04*h,0,7);c.fill();c.restore();
 }
 function openFight(s,d){
-  const n=s.gang,ham=d<15;
+  const n=s.boss?0:s.gang,ham=d<15;
   F={s,ham,t:0,left:60,yaw:0,yawT:0,pitch:ham?-.3:0,pitchT:ham?-.3:0,h0:null,gyro:false,cam:false,tr:[],bar:[],parts:[],crat:[],ball:null,
      charge:-1,swing:0,cool:0,shake:0,recoil:0,got:[],done:false,broken:false,combo:0,comboT:0,pd:null,mv:0,last:performance.now()};
   for(let i=0;i<n;i++)F.tr.push({i:(hash(s.id)+i)%4,a:-i*(ham?.45:.11),r:ham?2.4:7.5,w:ham?.6:.22,dir:1,ph:i*1.7,q:0,st:0,tm:0,vy:0,y:0,x:0,z:9,spin:0});
   if(!ham)for(let i=0;i<3;i++){const a=(i-1)*.7+.2,r=6.5+i*1.2;F.bar.push({x:Math.sin(a)*r,z:Math.cos(a)*r,on:true,fuse:-1})}
+  F.mud=[];F.splat=[];
+  if(s.boss){F.left=90;F.boss={hp:20,max:20,a:0,r:ham?3.2:8,w:ham?.45:.18,dir:1,st:0,tm:0,next:5,sink:0,flash:0,throwT:3,die:0,x:0,z:ham?3.2:8}}
   F.W=180;F.H=Math.round(180*innerHeight/innerWidth);F.k=Math.min(2,window.devicePixelRatio||1)*innerWidth/180;fcv.width=Math.round(F.W*F.k);fcv.height=Math.round(F.H*F.k);F.f=170;
   $('fWeap').textContent=ham?'🔨 Holzhammer':'💣 Kanone';show('fight');addEventListener('deviceorientation',onOri);
   if(S.cam)camOn();requestAnimationFrame(floop);
@@ -492,6 +495,7 @@ function hitM(m,st){m.st=st;m.tm=0;m.vy=6+Math.random()*3;F.got.push(m.i);if(!F.
 function strike(){
   if(F.cool>0)return;F.cool=.4;F.swing=1;let n=0;
   for(const m of F.tr){if(m.st)continue;const p=prj(m.x,0,m.z);if(p&&p.zc<4.5&&Math.abs(p.x-F.W/2)<F.W*.2){hitM(m,1);puff(p,14,DUST,1.2);n++}}
+  if(F.boss&&F.boss.hp>0&&F.boss.sink<.5){const p=prj(F.boss.x,0,F.boss.z);if(p&&p.zc<5.5&&Math.abs(p.x-F.W/2)<F.W*.28)bossDmg(2,p)}
   F.shake=.2;snd(n?90:140,.18,'square',.15);try{navigator.vibrate&&navigator.vibrate(n?120:30)}catch(e){}announce(n,true);
 }
 function aim(ch){const v=7+ch*9,pt=F.pitch+.35,vy=v*Math.sin(pt),vh=v*Math.cos(pt),t=(vy+Math.sqrt(vy*vy+2*12*1.2))/12;return{v,pt,x:Math.sin(F.yaw)*vh*t,z:Math.cos(F.yaw)*vh*t}}
@@ -502,6 +506,7 @@ function fire(){
 function blast(x,z,R){
   let n=0;puff(prj(x,0,z),34,FIRE,2.2);F.crat.push({x,z,r:R*.6});
   for(const m of F.tr)if(!m.st&&Math.hypot(m.x-x,m.z-z)<R){hitM(m,2);n++}
+  if(F.boss&&F.boss.hp>0&&F.boss.sink<.5&&Math.hypot(F.boss.x-x,F.boss.z-z)<R+1.2)bossDmg(R>2?5:3,prj(F.boss.x,1,F.boss.z));
   for(const b of F.bar)if(b.on&&b.fuse<0&&Math.hypot(b.x-x,b.z-z)<R+.8)b.fuse=.2;
   F.shake=.4;snd(55,.4,'sawtooth',.25);snd(110,.2,'square',.15);try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}
   F.combo+=n;F.comboT=.45;
@@ -517,10 +522,31 @@ function floop(now){
     else if(m.st===1){m.tm+=dt;m.q=Math.min(1,m.tm*8);m.y=0;if(m.tm<1)busy++;else m.st=3}
     else if(m.st===2){m.tm+=dt;m.y+=m.vy*dt;m.vy-=5*dt;m.spin+=dt*14;if(m.tm<1.1)busy++;else m.st=3}
   }
+  if(F.boss){const B=F.boss; // Endgegner: laeuft, graebt sich ein, wirft Schlamm
+    if(B.hp>0){alive++;B.tm+=dt;B.flash=Math.max(0,B.flash-dt);
+      if(B.st===0){B.a+=B.w*B.dir*dt;B.sink=Math.max(0,B.sink-dt*2);if(B.tm>B.next){B.st=1;B.tm=0}
+        B.throwT-=dt;if(B.throwT<=0){B.throwT=2.5+Math.random()*2;F.mud.push({x:B.x,z:B.z,t:0})}}
+      else{B.sink=Math.min(1,B.sink+dt*2);if(B.tm>1.6){B.st=0;B.tm=0;B.next=4+Math.random()*3;B.a+=(Math.random()<.5?-1:1)*(1+Math.random());B.dir=Math.random()<.5?-1:1}}
+      B.x=Math.sin(B.a)*B.r;B.z=Math.cos(B.a)*B.r}
+    else{B.die+=dt;if(B.die<1.5)busy++}}
+  for(let i=F.mud.length-1;i>=0;i--){const m=F.mud[i];m.t+=dt/1.3;if(m.t>=1){F.mud.splice(i,1);F.splat.push({x:20+Math.random()*(F.W-40),y:F.H*(.2+Math.random()*.45),r:16+Math.random()*14,l:3.5});
+    F.shake=.25;snd(90,.2,'sawtooth',.15);try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}}}
+  for(let i=F.splat.length-1;i>=0;i--){F.splat[i].l-=dt;if(F.splat[i].l<=0)F.splat.splice(i,1)}
   for(const b of F.bar)if(b.on&&b.fuse>=0){b.fuse-=dt;if(b.fuse<0){b.on=false;blast(b.x,b.z,2.8)}}
   if(F.ball){const b=F.ball;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.vy-=12*dt;if(b.y<=0){F.ball=null;blast(b.x,b.z,1.2)}}
-  if(!F.done&&((alive===0&&busy===0&&!(F.comboT>0))||F.left<=0)){F.done=true;setTimeout(endFight,700)}
-  drawFight(dt);$('fTop').textContent='BANDE '+F.got.length+'/'+F.tr.length+' · '+Math.max(0,Math.ceil(F.left))+' s';
+  if(!F.done&&((alive===0&&busy===0&&!(F.comboT>0))||F.left<=0)){F.done=true;const me=F;setTimeout(()=>{if(F===me)endFight()},700)}
+  drawFight(dt);$('fTop').textContent=(F.boss?'👑 ISOTELUS REX '+F.boss.hp+'/'+F.boss.max:'BANDE '+F.got.length+'/'+F.tr.length)+' · '+Math.max(0,Math.ceil(F.left))+' s';
+}
+function bossDmg(n,p){const B=F.boss;B.hp=Math.max(0,B.hp-n);B.flash=.25;puff(p,12,DUST,1.5);snd(240,.12,'square',.14);
+  if(B.hp<=0){B.die=0;puff(p,50,FIRE,3);boomTxt('REX BESIEGT!');F.shake=.6;[262,330,392,523].forEach((q,i)=>setTimeout(()=>snd(q,.25,'square',.12),i*120))}else boomTxt('−'+n)}
+function drawBoss(c,p){
+  const B=F.boss,h=p.k*3.2;c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(p.x,p.y,h*.3,h*.07,0,0,7);c.fill();
+  c.save();c.beginPath();c.rect(p.x-h,p.y-h*1.5,2*h,h*1.5);c.clip();c.translate(p.x,p.y-h/2+B.sink*h);
+  const sc=B.hp>0?1:Math.max(0,1-B.die/1.5);c.rotate(Math.sin(F.t*5)*.06+(B.hp>0?0:B.die*8));c.scale(sc,sc);if(B.flash>0)c.filter='brightness(2.2)';
+  drawTrilobite(c,h/2,BYID.isotelus.art);c.filter='none';
+  const cy=-h*.48,cw=h*.11;c.fillStyle='#facc15';c.strokeStyle='#92400e';c.lineWidth=h*.012;c.lineJoin='round'; // Krone
+  c.beginPath();c.moveTo(-cw,cy);c.lineTo(-cw,cy-h*.1);c.lineTo(-cw/2,cy-h*.05);c.lineTo(0,cy-h*.12);c.lineTo(cw/2,cy-h*.05);c.lineTo(cw,cy-h*.1);c.lineTo(cw,cy);c.closePath();c.fill();c.stroke();c.restore();
+  if(B.sink>0){c.fillStyle='#8b5e34';c.beginPath();c.ellipse(p.x,p.y,h*.36,h*.09*B.sink+1,0,0,7);c.fill()}
 }
 function drawFight(dt){
   const c=fx,W=F.W,H=F.H;F.hor=H/2+Math.tan(Math.max(-1.1,Math.min(1.1,F.pitch)))*F.f;const hor=Math.round(F.hor);
@@ -541,8 +567,12 @@ function drawFight(dt){
   for(const m of F.tr)if(m.st<3){const p=prj(m.x,m.y,m.z);if(p)obj.push({p,m})}
   for(const b of F.bar)if(b.on){const p=prj(b.x,0,b.z);if(p)obj.push({p,b})}
   if(F.ball){const p=prj(F.ball.x,F.ball.y,F.ball.z);if(p)obj.push({p,ball:1})}
+  if(F.boss&&(F.boss.hp>0||F.boss.die<1.5)){const p=prj(F.boss.x,0,F.boss.z);if(p)obj.push({p,boss:1})}
+  for(const m of F.mud){const p=prj(m.x*(1-m.t),1.2+.3*m.t+Math.sin(m.t*Math.PI)*1.5,m.z*(1-m.t)+.6*m.t);if(p)obj.push({p,mud:1})}
   obj.sort((a,b)=>b.p.zc-a.p.zc);
   for(const o of obj){const p=o.p;
+    if(o.boss){drawBoss(c,p);continue}
+    if(o.mud){c.fillStyle='#5b3a1a';c.beginPath();c.arc(p.x,p.y,Math.min(40,p.k*.22),0,7);c.fill();continue}
     if(o.m){const g=prj(o.m.x,0,o.m.z);if(g){c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(g.x,g.y,p.k*.3,p.k*.08,0,0,7);c.fill()}
       if(o.m.st===1&&o.m.q>=1){c.fillStyle='#9a8f80';c.fillRect(p.x-p.k*.5,p.y-p.k*.14,p.k,p.k*.18)}
       drawTrilo(c,p.x,p.y,p.k*(F.ham?1.1:1.5),F.t+o.m.ph,GANG[o.m.i].c,o.m.q,o.m.st===2?o.m.spin:0)}
@@ -550,6 +580,8 @@ function drawFight(dt){
     else{c.fillStyle='#111';c.beginPath();c.arc(p.x,p.y,Math.max(1.5,Math.min(9,p.k*.1)),0,7);c.fill()}
   }
   for(let i=F.parts.length-1;i>=0;i--){const q=F.parts[i];q.l-=dt;if(q.l<=0){F.parts.splice(i,1);continue}q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=160*dt;c.fillStyle=q.c;c.fillRect(q.x,q.y,q.s,q.s)}
+  for(const q of F.splat){c.globalAlpha=Math.min(1,q.l)*.92;c.fillStyle='#5b3a1a';for(const[a,b,r]of[[0,0,1],[.7,.5,.5],[-.6,.7,.4],[.2,-.8,.35]]){c.beginPath();c.arc(q.x+a*q.r,q.y+b*q.r,q.r*r,0,7);c.fill()}}c.globalAlpha=1;
+  if(F.boss){c.fillStyle='rgba(15,23,42,.8)';c.beginPath();c.roundRect(20,30,W-40,8,4);c.fill();if(F.boss.hp>0){c.fillStyle='#ef4444';c.beginPath();c.roundRect(21,31,(W-42)*F.boss.hp/F.boss.max,6,3);c.fill()}}
   c.strokeStyle='#fff';c.lineWidth=1;c.strokeRect(W/2-3.5,H/2-3.5,7,7);
   if(F.ham){c.save();c.translate(W*.86,H+6);c.rotate(-.25-Math.sin(F.swing*Math.PI)*1.15);
     c.fillStyle='#7a4a21';c.fillRect(-4,-H*.42,8,H*.42);c.fillStyle='#c98f4e';c.fillRect(-24,-H*.42-16,48,30);c.strokeStyle='#3b230f';c.lineWidth=2;c.strokeRect(-24,-H*.42-16,48,30);c.fillStyle='#a8713a';c.fillRect(-24,-H*.42-6,48,3);c.restore()}
@@ -566,8 +598,20 @@ $('fCam').onclick=()=>{if(!F)return;if(F.cam){F.cam=false;S.cam=false;save();sto
 $('fX').onclick=()=>{if(F&&!F.done){F.done=true;endFight()}};
 function endFight(){
   if(!F)return;const f=F;F=null;removeEventListener('deviceorientation',onOri);stopCam();show('fight',false);
+  if(f.boss){const win=f.boss.hp<=0,xp=win?300:0,l0=level();
+    if(win){S.caught[f.s.id]=f.s.until;S.boss=(S.boss||0)+1;S.found.isotelus=(S.found.isotelus||0)+1;S.xp+=xp}save();
+    const c=$('cImg').getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,400,400);c.translate(200,215);drawFossil(c,BYID.isotelus,170);c.font='70px sans-serif';c.textAlign='center';c.fillText('👑',0,-150);
+    $('cNew').textContent=win?'👑 Endgegner besiegt! 👑':'Der Rex ist entkommen!';$('cName').textContent='Isotelus Rex';$('cRar').textContent='Endgegner';$('cRar').style.background='#b91c1c';
+    $('cMeta').textContent=win?(f.ham?'Mit dem Holzhammer bezwungen':'Mit der Kanone bezwungen'):'Er hatte noch '+f.boss.hp+' von '+f.boss.max+' Lebenspunkten';
+    $('cFact').textContent=win?'Er hinterlässt dir ein legendäres Isotelus-Fossil für die Sammlung. Besiegte Endgegner: '+S.boss+'.':'Er wartet noch an derselben Stelle – versuch es gleich noch einmal! Tipp: Sprengfässer machen besonders viel Schaden, und wenn er sich eingräbt, ist er nicht zu treffen.';
+    $('xpGain').textContent=win?'+'+xp+' Punkte'+(level()>l0?' · Aufstieg: '+title()+'!':''):'';$('cOk').textContent='Weiter!';show('card');hud();return}
   const n=f.got.length,all=n===f.tr.length,xp=n*30+(all?40:0),l0=level();
-  S.caught[f.s.id]=f.s.until;for(const i of f.got)S.gang[i]=(S.gang[i]||0)+1;S.xp+=xp;save();
+  S.caught[f.s.id]=f.s.until;for(const i of f.got)S.gang[i]=(S.gang[i]||0)+1;S.xp+=xp;
+  if(n){S.gwins=(S.gwins||0)+1; // nach jedem dritten gewonnenen Bandenkampf taucht der Endgegner auf
+    if(S.gwins>=3&&pos){S.gwins=0;const b=Math.random()*6.28;S.bossG={id:'boss'+Date.now(),lat:pos.lat+Math.cos(b)*25/111320,lon:pos.lon+Math.sin(b)*25/(111320*Math.cos(rad(pos.lat))),until:Date.now()+3600e3};
+      setTimeout(()=>toast('👑 ISOTELUS REX ist aufgetaucht!'),2500)}
+    else{const k=3-S.gwins;setTimeout(()=>toast('Noch '+k+(k===1?' Bande':' Banden')+' bis zum Endgegner'),2500)}}
+  save();
   const c=$('cImg').getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,400,400);c.imageSmoothingEnabled=false;
   f.got.forEach((i,k)=>drawTrilo(c,200+(k-(n-1)/2)*95,335,225,k,GANG[i].c,0));
   $('cNew').textContent=all?'💥 Ganze Bande erwischt! 💥':n?'Der Rest ist entwischt!':'Alle entwischt!';
@@ -638,7 +682,7 @@ function gameTap(e){
 
 // ---------- Einhorn und Regenbogen (nur mit bestandenem Quiz) ----------
 const RB=['#ef4444','#f97316','#facc15','#22c55e','#06b6d4','#3b82f6','#a855f7'];
-function nm(s){return s.spec?(s.spec==='U'?'Einhorn':'Regenbogen'):s.gang?'Trilo-Bande':'Fossil'}
+function nm(s){return s.boss?'Isotelus Rex':s.spec?(s.spec==='U'?'Einhorn':'Regenbogen'):s.gang?'Trilo-Bande':'Fossil'}
 function drawRainbow(c,R){
   c.lineCap='butt';RB.forEach((col,i)=>{c.beginPath();c.arc(0,R*.4,R*(.92-i*.095),Math.PI,2*Math.PI);c.lineWidth=R*.1;c.strokeStyle=col;c.stroke()});
   c.fillStyle='#fff';c.strokeStyle='#cbd5e1';c.lineWidth=R*.03;
@@ -739,6 +783,9 @@ $('bCol').onclick=()=>{
     const c=document.createElement('canvas');c.width=c.height=160;const x=c.getContext('2d');x.translate(80,84);drawSpec(x,k,66);
     if(!n){x.globalCompositeOperation='source-in';x.fillStyle='#1e293b';x.fillRect(-99,-99,199,199)}
     d.appendChild(c);d.appendChild(document.createTextNode(n?nm({spec:k})+' ×'+n:'??? (Quiz)'));g.appendChild(d)}
+  {const n=S.boss,d=document.createElement('div');d.className='cell'+(n?'':' no');d.style.borderColor='#b91c1c';
+    const c=document.createElement('canvas');c.width=c.height=160;const x=c.getContext('2d');x.drawImage(thumb(BYID.isotelus,160,n?'':'#1e293b'),0,10);if(n){x.font='40px sans-serif';x.textAlign='center';x.fillText('👑',80,36)}
+    d.appendChild(c);d.appendChild(document.createTextNode(n?'Rex besiegt ×'+n:'??? (Endgegner)'));g.appendChild(d)}
   show('col');
 };
 $('colX').onclick=()=>show('col',false);
