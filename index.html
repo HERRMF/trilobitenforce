@@ -159,6 +159,7 @@ button.main{background:linear-gradient(135deg,#ff9a3c,#e63b2e);color:#fff;border
     <label><button id="fNew">Neuer Code</button><button id="fOff">Trennen</button><button id="fSave">Speichern</button></label>
   </div>
   <p class="note">Mit demselben Familien-Code auf allen Handys sehen die Eltern-Handys die Kinder auf der Karte und können ihnen Nachrichten schicken. Der Standort wird nur gesendet, solange das Spiel geöffnet und der Bildschirm an ist (etwa einmal pro Minute). Die Daten laufen verschlüsselt über den Dienst ntfy.sh; ohne den Code kann sie niemand lesen. Ohne Code wird nichts gesendet.</p>
+  <div class="row"><span>Hammer per Handyschwung (Handy gut festhalten!)</span><button id="sSwing"></button></div>
   <div class="row"><span>Spielstand</span><button id="sReset">Löschen</button></div>
   <p class="note">Außerhalb des Spielgebiets erscheinen keine Fossilien. Die Fundstellen werden zufällig verteilt und wechseln alle 30 Minuten; auf zwei Handys erscheinen dieselben Fossilien an denselben Stellen. Die Fundstellen kennen keine Straßen oder Grundstücke – deshalb reicht es, auf 35 m heranzukommen.</p>
   <button class="close" id="setX">Zurück zur Karte</button>
@@ -192,7 +193,7 @@ const WSUM=SPECIES.reduce((a,s)=>a+s.wt,0);
 
 // ---------- Spielstand ----------
 const KEY='fossilienjaeger1';
-let S={zones:[],spec:{},digs:0,bonusG:null,dayG:null,fam:null,xp:0,gang:{},cam:false,found:{},caught:{},home:null,radius:500,test:false,testPos:null};
+let S={swing:false,zones:[],spec:{},digs:0,bonusG:null,dayG:null,fam:null,xp:0,gang:{},cam:false,found:{},caught:{},home:null,radius:500,test:false,testPos:null};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 for(const k in S.caught)if(S.caught[k]<Date.now())delete S.caught[k];
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -475,17 +476,26 @@ function openFight(s,d){
      charge:-1,swing:0,cool:0,shake:0,recoil:0,got:[],done:false,broken:false,combo:0,comboT:0,pd:null,mv:0,last:performance.now()};
   for(let i=0;i<n;i++)F.tr.push({i:(hash(s.id)+i)%4,a:-i*(ham?.45:.11),r:ham?2.4:7.5,w:ham?.6:.22,dir:1,ph:i*1.7,q:0,st:0,tm:0,vy:0,y:0,x:0,z:9,spin:0});
   if(!ham)for(let i=0;i<3;i++){const a=(i-1)*.7+.2,r=6.5+i*1.2;F.bar.push({x:Math.sin(a)*r,z:Math.cos(a)*r,on:true,fuse:-1})}
-  F.mud=[];F.splat=[];
+  F.mud=[];F.splat=[];F.hist=[];
   if(s.boss){F.left=90;F.boss={hp:20,max:20,a:0,r:ham?3.2:8,w:ham?.45:.18,dir:1,st:0,tm:0,next:5,sink:0,flash:0,throwT:3,die:0,x:0,z:ham?3.2:8}}
   F.W=180;F.H=Math.round(180*innerHeight/innerWidth);F.k=Math.min(2,window.devicePixelRatio||1)*innerWidth/180;fcv.width=Math.round(F.W*F.k);fcv.height=Math.round(F.H*F.k);F.f=170;
-  $('fWeap').textContent=ham?'🔨 Holzhammer':'💣 Kanone';show('fight');addEventListener('deviceorientation',onOri);
+  $('fWeap').textContent=ham?'🔨 Holzhammer':'💣 Kanone';show('fight');addEventListener('deviceorientation',onOri);if(ham&&S.swing){addEventListener('devicemotion',onMotion);$('fWeap').textContent='🔨 Schwingen!'}
   if(S.cam)camOn();requestAnimationFrame(floop);
-  toast(ham?'Tippen = Zuhauen!':'Halten = Aufladen, Loslassen = Feuer!');
+  toast(ham?(S.swing?'Schwing das Handy wie einen Hammer – gut festhalten!':'Tippen = Zuhauen!'):'Halten = Aufladen, Loslassen = Feuer!');
 }
 function onOri(e){ // Blickrichtung der Rueckkamera aus den Lagesensoren
   if(!F||e.alpha==null||e.beta==null)return;const a=rad(e.alpha),b=rad(e.beta),g=rad(e.gamma||0);
   const x=-Math.sin(g),y=Math.sin(b)*Math.cos(g),z=-Math.cos(b)*Math.cos(g),h=Math.atan2(Math.cos(a)*x-Math.sin(a)*y,Math.sin(a)*x+Math.cos(a)*y);
   if(F.h0==null)F.h0=h;F.gyro=true;F.yawT=h-F.h0;F.pitchT=Math.asin(Math.max(-1,Math.min(1,z)));
+  F.hist.push([performance.now(),F.yawT]);if(F.hist.length>60)F.hist.shift();
+}
+function onMotion(e){ // Hammerschlag per Handyschwung: kraeftiger Ruck loest den Schlag aus
+  if(!F||!F.ham||F.done||F.cool>0)return;const a=e.acceleration,g=e.accelerationIncludingGravity;let m=0;
+  if(a&&a.x!=null)m=Math.hypot(a.x,a.y,a.z);else if(g&&g.x!=null)m=Math.abs(Math.hypot(g.x,g.y,g.z)-9.81);
+  if(m<17)return;
+  // Im Schwung selbst ist die Blickrichtung unruhig: mit der Richtung von kurz vor dem Schlag treffen
+  const now=performance.now(),cur=F.yaw;let h=null;for(const q of F.hist)if(now-q[0]>=220)h=q;
+  if(h)F.yaw=h[1];strike();F.yaw=cur;
 }
 function prj(x,y,z){const s=Math.sin(F.yaw),c=Math.cos(F.yaw),xc=x*c-z*s,zc=x*s+z*c;if(zc<.4)return null;const k=F.f/zc;return{x:F.W/2+xc*k,y:F.hor+(CAMH-y)*k,k,zc}}
 function boomTxt(t){const b=$('boom');b.textContent=t;b.classList.remove('go');void b.offsetWidth;b.classList.add('go')}
@@ -597,7 +607,7 @@ async function camOn(){try{const st=await navigator.mediaDevices.getUserMedia({v
 $('fCam').onclick=()=>{if(!F)return;if(F.cam){F.cam=false;S.cam=false;save();stopCam()}else camOn()};
 $('fX').onclick=()=>{if(F&&!F.done){F.done=true;endFight()}};
 function endFight(){
-  if(!F)return;const f=F;F=null;removeEventListener('deviceorientation',onOri);stopCam();show('fight',false);
+  if(!F)return;const f=F;F=null;removeEventListener('deviceorientation',onOri);removeEventListener('devicemotion',onMotion);stopCam();show('fight',false);
   if(f.boss){const win=f.boss.hp<=0,xp=win?300:0,l0=level();
     if(win){S.caught[f.s.id]=f.s.until;S.boss=(S.boss||0)+1;S.found.isotelus=(S.found.isotelus||0)+1;S.xp+=xp}save();
     const c=$('cImg').getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,400,400);c.translate(200,215);drawFossil(c,BYID.isotelus,170);c.font='70px sans-serif';c.textAlign='center';c.fillText('👑',0,-150);
@@ -791,7 +801,8 @@ $('bCol').onclick=()=>{
 $('colX').onclick=()=>show('col',false);
 
 // ---------- Einstellungen ----------
-$('bSet').onclick=()=>{znTxt();const f=S.fam||{};$('fName').value=f.name||'';$('fRole').value=f.role||'K';$('fCode').value=f.code||'';$('sRad').value=String(S.radius);$('sTest').textContent=S.test?'An':'Aus';show('set')};
+$('sSwing').onclick=()=>{S.swing=!S.swing;save();$('sSwing').textContent=S.swing?'An':'Aus'};
+$('bSet').onclick=()=>{$('sSwing').textContent=S.swing?'An':'Aus';znTxt();const f=S.fam||{};$('fName').value=f.name||'';$('fRole').value=f.role||'K';$('fCode').value=f.code||'';$('sRad').value=String(S.radius);$('sTest').textContent=S.test?'An':'Aus';show('set')};
 $('setX').onclick=()=>show('set',false);
 $('sRad').onchange=e=>{S.radius=+e.target.value;save()};
 const znTxt=()=>{$('sZn').textContent='fest: '+ZONES.map(z=>z.name).join(', ')+'; eigene: '+(S.zones||[]).length};
