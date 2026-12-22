@@ -113,7 +113,7 @@ button.main{background:linear-gradient(135deg,#ff9a3c,#e63b2e);color:#fff;border
 
 <div class="ov" id="dig">
   <h2 id="digT">Grab es aus!</h2>
-  <p style="margin:0">Rubble mit dem Finger das Gestein weg.</p>
+  <p style="margin:0" id="digH"></p>
   <div id="digWrap"><canvas id="digF" width="600" height="600"></canvas><canvas id="digR" width="600" height="600"></canvas></div>
   <div class="bar" id="digBar"><i id="digP"></i></div>
   <button class="close" id="digX">Abbrechen</button>
@@ -150,6 +150,7 @@ button.main{background:linear-gradient(135deg,#ff9a3c,#e63b2e);color:#fff;border
   <div class="row"><span>Spielgebiet (Radius um den Startpunkt)</span>
     <select id="sRad"><option value="300">300 m</option><option value="500">500 m</option><option value="1000">1 km</option><option value="2000">2 km</option><option value="0">unbegrenzt</option></select></div>
   <div class="row"><span>Mittelpunkt des Spielgebiets</span><button id="sHome">Hier neu setzen</button></div>
+  <div class="row"><span>Weiteres Spielgebiet (<span id="sZn"></span>)</span><span><button id="sZAdd">Hier hinzufügen</button> <button id="sZDel">Leeren</button></span></div>
   <div class="row"><span>Testmodus (ohne GPS, Tippen = Laufen)</span><button id="sTest"></button></div>
   <div class="row col"><b>Familien-Verbindung</b>
     <label>Name auf diesem Handy <input id="fName" maxlength="12"></label>
@@ -191,7 +192,7 @@ const WSUM=SPECIES.reduce((a,s)=>a+s.wt,0);
 
 // ---------- Spielstand ----------
 const KEY='fossilienjaeger1';
-let S={spec:{},digs:0,bonusG:null,dayG:null,fam:null,xp:0,gang:{},cam:false,found:{},caught:{},home:null,radius:500,test:false,testPos:null};
+let S={zones:[],spec:{},digs:0,bonusG:null,dayG:null,fam:null,xp:0,gang:{},cam:false,found:{},caught:{},home:null,radius:500,test:false,testPos:null};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 for(const k in S.caught)if(S.caught[k]<Date.now())delete S.caught[k];
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -272,6 +273,9 @@ function proj(lat,lon,z){const n=256*2**z,s=Math.sin(rad(lat));return{x:(lon+180
 function unproj(x,y,z){const n=256*2**z;return{lon:x/n*360-180,lat:Math.atan(Math.sinh(Math.PI*(1-2*y/n)))*180/Math.PI}}
 
 // ---------- Fundstellen (ohne Server: aus Ort + Zeit berechnet) ----------
+// Fest freigegebene Zusatzgebiete (gelten neben dem Gebiet um den Startpunkt)
+const ZONES=[{name:'Neuenstein',lat:49.2047,lon:9.5797,r:2000}];
+function inArea(p){if(!S.radius||!S.home)return true;if(dist(S.home,p)<=S.radius)return true;return ZONES.concat(S.zones||[]).some(z=>dist(z,p)<=z.r)}
 const DLAT=.0009,DLON=.0014,SLOT=30*60000,CATCH=35;
 function hash(s){let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0}
 function rng(seed){return()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -281,12 +285,12 @@ function spawnsNear(p,now){
     const ix=cx+dx,iy=cy+dy,off=hash(ix+','+iy)%SLOT,slot=Math.floor((now+off)/SLOT),id=ix+'_'+iy+'_'+slot,r=rng(hash(id));
     const rq=rng(hash('q'+id));
     if(rq()<.06&&!S.caught['q'+id]){const lat=(iy+.1+.8*rq())*DLAT,lon=(ix+.1+.8*rq())*DLON; // Einhorn / Regenbogen (nur mit Quiz)
-      if(!(S.home&&S.radius&&dist(S.home,{lat,lon})>S.radius))out.push({id:'q'+id,lat,lon,spec:rq()<.4?'U':'R',until:(slot+1)*SLOT-off})}
+      if(inArea({lat,lon}))out.push({id:'q'+id,lat,lon,spec:rq()<.4?'U':'R',until:(slot+1)*SLOT-off})}
     if(r()>.5)continue;
     const lat=(iy+.1+.8*r())*DLAT,lon=(ix+.1+.8*r())*DLON;let w=r()*WSUM,sp=SPECIES[0];
     for(const s of SPECIES){w-=s.wt;if(w<=0){sp=s;break}}
     if(S.caught[id])continue;
-    if(S.home&&S.radius&&dist(S.home,{lat,lon})>S.radius)continue;
+    if(!inArea({lat,lon}))continue;
     out.push({id,lat,lon,sp,until:(slot+1)*SLOT-off});
   }
   if(S.bonusG&&!S.caught[S.bonusG.id]&&S.bonusG.until>now)out.push({...S.bonusG,gang:3}); // Bande nach drei Funden
@@ -324,7 +328,7 @@ function draw(now){
     const t=tile(Z,tx,ty),px=tx*ts-x0,py=ty*ts-y0;
     if(t.ok)ctx.drawImage(t,px,py,ts+.5,ts+.5);else{ctx.strokeStyle='rgba(0,0,0,.08)';ctx.lineWidth=1;ctx.strokeRect(px,py,ts,ts)}
   }
-  if(S.home&&S.radius){const[hx,hy]=toScr(S.home.lat,S.home.lon);ctx.beginPath();ctx.arc(hx,hy,S.radius/view.mpp,0,7);ctx.setLineDash([12,10]);ctx.strokeStyle='rgba(181,101,29,.9)';ctx.lineWidth=4;ctx.stroke();ctx.setLineDash([])}
+  if(S.home&&S.radius)for(const z of[{lat:S.home.lat,lon:S.home.lon,r:S.radius},...ZONES,...(S.zones||[])]){const[hx,hy]=toScr(z.lat,z.lon);if(Math.hypot(hx-W/2,hy-H/2)>z.r/view.mpp+W+H)continue;ctx.beginPath();ctx.arc(hx,hy,z.r/view.mpp,0,7);ctx.setLineDash([12,10]);ctx.strokeStyle='rgba(181,101,29,.9)';ctx.lineWidth=4;ctx.stroke();ctx.setLineDash([])}
   let px=-999,py=-999;if(pos)[px,py]=toScr(pos.lat,pos.lon);
   ctx.beginPath();ctx.arc(px,py,CATCH/view.mpp,0,7);ctx.fillStyle='rgba(232,163,28,.16)';ctx.fill();ctx.strokeStyle='rgba(232,163,28,.8)';ctx.lineWidth=2;ctx.stroke();
   for(const s of spawns){
@@ -365,7 +369,7 @@ function tick(){
   for(const s of spawns){s.d=dist(pos,s);if(s.d<bd){bd=s.d;best=s}if(s.d<=CATCH)nowIn.add(s.id)}
   for(const id of nowIn)if(!inRange.has(id)){toast('Fossil in Reichweite! Tippe darauf.');try{navigator.vibrate&&navigator.vibrate([150,80,150])}catch(e){}snd(880,.15,'sine',.12);break}
   inRange=nowIn;
-  const out=S.home&&S.radius&&dist(S.home,pos)>S.radius;
+  const out=!inArea(pos);
   if(best){$('arrow').style.visibility='visible';$('arrow').style.transform='rotate('+bearing(pos,best)+'rad)';
     $('nearT').textContent=bd<=CATCH?nm(best)+' in Reichweite – antippen!':(best.spec||best.gang?nm(best):'Nächstes Fossil')+': '+Math.round(bd/5)*5+' m'}
   else{$('arrow').style.visibility='hidden';$('nearT').textContent=out?'Du bist außerhalb des Spielgebiets – geh zurück!':'Hier ist gerade nichts – lauf ein Stück weiter!'}
@@ -409,26 +413,28 @@ function openDig(s){
   const cells=[];for(let i=0;i<12;i++)for(let j=0;j<12;j++){const x=(i+.5)*50,y=(j+.5)*50;if(Math.hypot(x-300,y-300)<230)cells.push([x,y,0])}
   dig={s,brush:RAR[sp.rar].brush,cells,done:0,last:null,fin:false};
   $('digP').style.width='0';$('digT').textContent=sp.grp==='A'?'Ein Ammonit! Grab ihn aus!':'Ein Trilobit! Grab ihn aus!';
-  r.globalCompositeOperation='destination-out';show('dig');
+  dig.t0=performance.now();dig.mode=hash(s.id+'m')%4;show('dig');
+  if(dig.mode===0){r.globalCompositeOperation='destination-out';$('digH').textContent='Pinsel: Rubble mit dem Finger das Gestein weg – je schneller, desto mehr Sterne.'}else gameStart(rr);
 }
 let lastSnd=0;
 function stamp(x,y){const r=$('digR').getContext('2d'),b=dig.brush;r.beginPath();r.arc(x,y,b,0,7);r.fill();
   for(const c of dig.cells)if(!c[2]&&Math.hypot(c[0]-x,c[1]-y)<b){c[2]=1;dig.done++}}
 function digMove(e){
   if(!dig||dig.fin)return;e.preventDefault();
+  if(dig.mode){if(e.type==='pointerdown')gameTap(e);return}
   const rc=$('digR').getBoundingClientRect(),k=600/rc.width,x=(e.clientX-rc.left)*k,y=(e.clientY-rc.top)*k;
   if(dig.last){const d=Math.hypot(x-dig.last[0],y-dig.last[1]),n=Math.ceil(d/(dig.brush/2));for(let i=1;i<=n;i++)stamp(dig.last[0]+(x-dig.last[0])*i/n,dig.last[1]+(y-dig.last[1])*i/n)}else stamp(x,y);
   dig.last=[x,y];
   const now=performance.now();if(now-lastSnd>70){lastSnd=now;snd(150+Math.random()*150,.05,'triangle',.08)}
   const p=dig.done/dig.cells.length;$('digP').style.width=Math.min(100,p/.85*100)+'%';
-  if(p>=.85){dig.fin=true;const r=$('digR').getContext('2d');r.fillRect(0,0,600,600);setTimeout(finishDig,600)}
+  if(p>=.85){dig.fin=true;const r=$('digR').getContext('2d');r.fillRect(0,0,600,600);const sec=(performance.now()-dig.t0)/1000,st=sec<7?3:sec<14?2:1;setTimeout(()=>finishDig(st),600)}
 }
 $('digR').addEventListener('pointerdown',e=>{if(dig){dig.last=null;digMove(e)}});
 $('digR').addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')digMove(e)});
 $('digR').addEventListener('pointerup',()=>{if(dig)dig.last=null});
 $('digX').onclick=()=>{dig=null;show('dig',false)};
-function finishDig(){
-  const s=dig.s,sp=s.sp,first=!S.found[sp.id],xp=RAR[sp.rar].xp*(first?2:1),l0=level();
+function finishDig(st){
+  if(!dig)return;st=st||2;const s=dig.s,sp=s.sp,first=!S.found[sp.id],xp=Math.round(RAR[sp.rar].xp*(first?2:1)*[1,1.5,2][st-1]),l0=level();
   S.found[sp.id]=(S.found[sp.id]||0)+1;S.caught[s.id]=s.until;S.xp+=xp;
   S.digs=(S.digs||0)+1;
   if(S.digs>=3&&pos){S.digs=0;const b=Math.random()*6.28;S.bonusG={id:'gb'+Date.now(),lat:pos.lat+Math.cos(b)*20/111320,lon:pos.lon+Math.sin(b)*20/(111320*Math.cos(rad(pos.lat))),until:Date.now()+30*60000};
@@ -436,7 +442,7 @@ function finishDig(){
   save();
   dig=null;show('dig',false);
   [523,659,784,1047].forEach((f,i)=>setTimeout(()=>snd(f,.2,'sine',.12),i*110));
-  showCard(sp,first?'✨ NEU in deiner Sammlung! ✨':'','+'+xp+' Punkte'+(first?' (doppelt für den ersten Fund)':'')+(level()>l0?' · Aufstieg: '+title()+'!':''),'Einpacken!');
+  showCard(sp,first?'✨ NEU in deiner Sammlung! ✨':'','★'.repeat(st)+'☆'.repeat(3-st)+' · +'+xp+' Punkte'+(first?' (doppelt für den ersten Fund)':'')+(level()>l0?' · Aufstieg: '+title()+'!':''),'Einpacken!');
   hud();
 }
 function showCard(sp,neu,xp,btn){
@@ -572,6 +578,64 @@ function endFight(){
   if(n)[523,659,784,1047].forEach((q,i)=>setTimeout(()=>snd(q,.2,'sine',.12),i*110));
 }
 
+// ---------- Ausgrabe-Minispiele: 1 Meissel (Timing), 2 Puzzle (Bruchstuecke), 3 Steinbruch (Bloecke) ----------
+function gameStart(rr){
+  const d=dig,sp=d.s.sp,rar=sp.rar,r=$('digR').getContext('2d');r.globalCompositeOperation='source-over';
+  d.rock=document.createElement('canvas');d.rock.width=d.rock.height=600;d.rock.getContext('2d').drawImage($('digR'),0,0);
+  if(d.mode===1){d.hits=0;d.miss=0;d.zw=[150,120,95,75][rar];d.zx=46+d.zw/2+rr()*(508-d.zw);d.sp=[2.2,2.7,3.2,3.8][rar];d.mx=300;
+    $('digH').textContent='Meißel: Tippe, wenn der Zeiger im grünen Feld ist! Fünf Treffer legen das Fossil frei.';requestAnimationFrame(chiselLoop)}
+  else if(d.mode===2){d.cols=sp.grp==='T'?2:3;d.rows=sp.grp==='T'?(rar>1?4:3):(rar>1?3:2);const n=d.cols*d.rows;d.ord=[...Array(n).keys()];
+    do{for(let i=n-1;i>0;i--){const j=Math.floor(rr()*(i+1));[d.ord[i],d.ord[j]]=[d.ord[j],d.ord[i]]}}while(d.ord.every((v,i)=>v===i));
+    d.sel=-1;d.moves=0;$('digH').textContent='Puzzle: Das Fossil ist zerbrochen! Tippe zwei Teile an, um sie zu tauschen.';puzzleDraw()}
+  else{d.hp=[];d.req=[];let sum=0;
+    for(let j=0;j<6;j++)for(let i=0;i<6;i++){const h=1+Math.floor(rr()*(rar>1?3:2.4));d.hp.push(h);if(Math.hypot(i*100-250,j*100-250)<230){d.req.push(j*6+i);sum+=h}}
+    d.left=Math.round(sum*.38)+[6,5,4,3][rar];$('digH').textContent='Steinbruch: Klopfe die Blöcke über dem Fossil weg. Jeder Schlag trifft auch die Nachbarn – teil dir die Schläge ein!';blockDraw()}
+}
+function gameWin(st){const d=dig;d.fin=true;$('digP').style.width='100%';$('digR').getContext('2d').clearRect(0,0,600,600);setTimeout(()=>finishDig(st),900)}
+function chiselLoop(now){
+  const d=dig;if(!d||d.mode!==1||d.fin)return;requestAnimationFrame(chiselLoop);const c=$('digR').getContext('2d');
+  d.mx=300+250*Math.sin((now-d.t0)/1000*d.sp);
+  c.clearRect(0,0,600,600);c.globalAlpha=1-d.hits/5*.9;c.drawImage(d.rock,0,0);c.globalAlpha=1;
+  c.strokeStyle='#1f2937';c.lineWidth=5;c.lineJoin='round';const cr=rng(hash(d.s.id+'c'));
+  for(let i=0;i<d.hits*3;i++){c.beginPath();let x=300+(cr()-.5)*200,y=260+(cr()-.5)*200;c.moveTo(x,y);for(let j=0;j<4;j++){x+=(cr()-.5)*220;y+=(cr()-.5)*220;c.lineTo(x,y)}c.stroke()}
+  if(now-(d.bad||0)<250){c.fillStyle='rgba(239,68,68,.35)';c.fillRect(0,0,600,600)}
+  c.fillStyle='rgba(15,23,42,.88)';c.beginPath();c.roundRect(30,505,540,70,20);c.fill();
+  c.fillStyle='#ef4444';c.beginPath();c.roundRect(46,522,508,36,12);c.fill();
+  c.fillStyle='#22c55e';c.fillRect(d.zx-d.zw/2,522,d.zw,36);c.fillStyle='#fff';c.fillRect(d.mx-5,512,10,56);
+}
+function puzzleDraw(){
+  const d=dig,c=$('digR').getContext('2d'),tw=600/d.cols,th=600/d.rows;c.clearRect(0,0,600,600);
+  d.ord.forEach((src,pos)=>{const dx=pos%d.cols*tw,dy=Math.floor(pos/d.cols)*th;c.drawImage($('digF'),src%d.cols*tw,Math.floor(src/d.cols)*th,tw,th,dx,dy,tw,th);
+    c.lineWidth=5;c.strokeStyle='#1f2937';c.strokeRect(dx+2.5,dy+2.5,tw-5,th-5)});
+  if(d.sel>=0){c.lineWidth=12;c.strokeStyle='#facc15';c.strokeRect(d.sel%d.cols*tw+6,Math.floor(d.sel/d.cols)*th+6,tw-12,th-12)}
+}
+function blockDraw(){
+  const d=dig,c=$('digR').getContext('2d');c.clearRect(0,0,600,600);c.textAlign='center';c.font='bold 30px sans-serif';
+  d.hp.forEach((h,k)=>{if(h<=0)return;const x=k%6*100,y=Math.floor(k/6)*100;c.drawImage(d.rock,x,y,100,100,x,y,100,100);
+    c.fillStyle=['','rgba(255,255,255,.3)','rgba(0,0,0,.05)','rgba(0,0,0,.4)'][h];c.fillRect(x,y,100,100);
+    c.strokeStyle='rgba(15,23,42,.75)';c.lineWidth=4;c.strokeRect(x+2,y+2,96,96);c.fillStyle='#fff';c.fillText(h,x+50,y+61)});
+  $('digT').textContent='Noch '+d.left+(d.left===1?' Schlag':' Schläge');
+}
+function gameTap(e){
+  const d=dig,rc=$('digR').getBoundingClientRect(),k=600/rc.width,x=(e.clientX-rc.left)*k,y=(e.clientY-rc.top)*k;
+  if(d.mode===1){
+    if(Math.abs(d.mx-d.zx)<=d.zw/2){d.hits++;snd(200+d.hits*60,.12,'triangle',.15);d.zx=46+d.zw/2+Math.random()*(508-d.zw);$('digP').style.width=d.hits*20+'%';
+      if(d.hits>=5)gameWin(d.miss===0?3:d.miss<=2?2:1)}
+    else{d.miss++;d.bad=performance.now();snd(110,.2,'sawtooth',.12);try{navigator.vibrate&&navigator.vibrate(60)}catch(x){}}
+  }else if(d.mode===2){
+    const pos=Math.min(d.cols-1,Math.floor(x/(600/d.cols)))+Math.min(d.rows-1,Math.floor(y/(600/d.rows)))*d.cols;
+    if(d.sel<0)d.sel=pos;else if(d.sel===pos)d.sel=-1;else{[d.ord[d.sel],d.ord[pos]]=[d.ord[pos],d.ord[d.sel]];d.sel=-1;d.moves++;snd(330,.08,'triangle',.12)}
+    const n=d.ord.length,ok=d.ord.filter((v,i)=>v===i).length;$('digP').style.width=ok/n*100+'%';puzzleDraw();
+    if(ok===n)gameWin(d.moves<=n?3:d.moves<=2*n?2:1);
+  }else{
+    const i=Math.min(5,Math.floor(x/100)),j=Math.min(5,Math.floor(y/100));d.left--;snd(150+Math.random()*80,.08,'triangle',.15);
+    for(const[a,b,p]of[[0,0,2],[1,0,1],[-1,0,1],[0,1,1],[0,-1,1]]){const u=i+a,v=j+b;if(u>=0&&u<6&&v>=0&&v<6)d.hp[v*6+u]-=p}
+    const ok=d.req.filter(q=>d.hp[q]<=0).length;$('digP').style.width=ok/d.req.length*100+'%';blockDraw();
+    if(ok===d.req.length)gameWin(d.left>=3?3:d.left>=1?2:1);
+    else if(d.left<=0){dig=null;show('dig',false);toast('Die Schläge sind aufgebraucht – versuch es gleich noch einmal!')}
+  }
+}
+
 // ---------- Einhorn und Regenbogen (nur mit bestandenem Quiz) ----------
 const RB=['#ef4444','#f97316','#facc15','#22c55e','#06b6d4','#3b82f6','#a855f7'];
 function nm(s){return s.spec?(s.spec==='U'?'Einhorn':'Regenbogen'):s.gang?'Trilo-Bande':'Fossil'}
@@ -680,9 +744,12 @@ $('bCol').onclick=()=>{
 $('colX').onclick=()=>show('col',false);
 
 // ---------- Einstellungen ----------
-$('bSet').onclick=()=>{const f=S.fam||{};$('fName').value=f.name||'';$('fRole').value=f.role||'K';$('fCode').value=f.code||'';$('sRad').value=String(S.radius);$('sTest').textContent=S.test?'An':'Aus';show('set')};
+$('bSet').onclick=()=>{znTxt();const f=S.fam||{};$('fName').value=f.name||'';$('fRole').value=f.role||'K';$('fCode').value=f.code||'';$('sRad').value=String(S.radius);$('sTest').textContent=S.test?'An':'Aus';show('set')};
 $('setX').onclick=()=>show('set',false);
 $('sRad').onchange=e=>{S.radius=+e.target.value;save()};
+const znTxt=()=>{$('sZn').textContent='fest: '+ZONES.map(z=>z.name).join(', ')+'; eigene: '+(S.zones||[]).length};
+$('sZAdd').onclick=()=>{if(!pos)return toast('Kein Standort');S.zones=(S.zones||[]).concat({lat:pos.lat,lon:pos.lon,r:S.radius||500});save();znTxt();toast('Spielgebiet hinzugefügt')};
+$('sZDel').onclick=()=>{S.zones=[];save();znTxt();toast('Eigene Zusatzgebiete gelöscht')};
 $('sHome').onclick=()=>{if(pos){S.home={...pos};save();toast('Spielgebiet neu gesetzt')}};
 $('sTest').onclick=()=>{S.test=!S.test;save();location.reload()};
 $('sReset').onclick=()=>{if(confirm('Wirklich die ganze Sammlung löschen?')){localStorage.removeItem(KEY);location.reload()}};
