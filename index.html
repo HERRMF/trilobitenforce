@@ -84,6 +84,7 @@ button.main{background:linear-gradient(135deg,#ff9a3c,#e63b2e);color:#fff;border
 @keyframes boom{0%{opacity:1;transform:scale(2.2) skew(-6deg)}20%{transform:scale(1) skew(-6deg)}80%{opacity:1;transform:scale(1) skew(-6deg)}100%{opacity:0}}
 #kidsP{position:fixed;top:78px;left:10px;font-size:13px;display:none;max-width:70%}
 #kidsP div{padding:3px 0}#kidsP button{padding:6px 10px;font-size:13px;margin-top:4px}
+#bkL div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;font-size:14px}#bkL button{padding:8px 10px;font-size:13px}
 #msg{z-index:60;justify-content:center}
 #msgBox{border-radius:22px;background:#ffd23f;color:#0b0b12;border:4px solid #0b0b12;box-shadow:6px 6px 0 #e63b2e;padding:18px;max-width:440px;width:100%;text-align:center}
 #msgT{white-space:pre-line;font-size:24px;margin:14px 0;word-break:break-word}
@@ -168,6 +169,11 @@ button.main{background:linear-gradient(135deg,#ff9a3c,#e63b2e);color:#fff;border
   </div>
   <p class="note">Mit demselben Familien-Code auf allen Handys sehen die Eltern-Handys die Kinder auf der Karte und können ihnen Nachrichten schicken. Der Standort wird nur gesendet, solange das Spiel geöffnet und der Bildschirm an ist (etwa einmal pro Minute). Die Daten laufen verschlüsselt über den Dienst ntfy.sh; ohne den Code kann sie niemand lesen. Ohne Code wird nichts gesendet.</p>
   <div class="row"><span>Hammer per Handyschwung (Handy gut festhalten!)</span><button id="sSwing"></button></div>
+  <div class="row col"><b>Sicherung des Spielstands</b>
+    <span id="bkT" style="font-size:14px"></span><div id="bkL"></div>
+    <label><button id="bkS">Als Datei speichern</button><button id="bkO">Aus Datei laden</button></label>
+    <input type="file" id="bkF" accept=".json,application/json" style="display:none">
+  </div>
   <div class="row"><span>Spielstand</span><button id="sReset">Löschen</button></div>
   <p class="note">Außerhalb des Spielgebiets erscheinen keine Fossilien. Die Fundstellen werden zufällig verteilt und wechseln alle 30 Minuten; auf zwei Handys erscheinen dieselben Fossilien an denselben Stellen. Die Fundstellen kennen keine Straßen oder Grundstücke – deshalb reicht es, auf 35 m heranzukommen.</p>
   <button class="close" id="setX">Zurück zur Karte</button>
@@ -385,7 +391,7 @@ function tick(){
   if(best){$('arrow').style.visibility='visible';$('arrow').style.transform='rotate('+bearing(pos,best)+'rad)';
     $('nearT').textContent=bd<=CATCH?nm(best)+' in Reichweite – antippen!':(best.spec||best.gang?nm(best):'Nächstes Fossil')+': '+Math.round(bd/5)*5+' m'}
   else{$('arrow').style.visibility='hidden';$('nearT').textContent=out?'Du bist außerhalb des Spielgebiets – geh zurück!':'Hier ist gerade nichts – lauf ein Stück weiter!'}
-  $('gps').textContent=(FK&&S.fam.role!=='E'?(navigator.onLine?'👪 Eltern sehen dich · ':'📴 ohne Netz · '):'')+(S.test?'🧪 Testmodus':acc>40?'📡 GPS ungenau (±'+Math.round(acc)+' m)':'📡 GPS ok');
+  $('gps').textContent=(FK&&S.fam.role!=='E'?(!navigator.onLine?'📴 ohne Netz · ':famOk?'👪 Eltern sehen dich · ':famOk===false?'⚠️ Eltern nicht erreichbar · ':''):'')+(S.test?'🧪 Testmodus':acc>40?'📡 GPS ungenau (±'+Math.round(acc)+' m)':'📡 GPS ok');
 }
 // Tippen auf die Karte
 let dn=null,pinch=null;const pts=new Map();
@@ -901,7 +907,7 @@ $('colX').onclick=()=>show('col',false);
 // ---------- Einstellungen ----------
 $('sSwing').onclick=()=>{S.swing=!S.swing;save();$('sSwing').textContent=S.swing?'An':'Aus'};
 $('sOmB').onclick=()=>{if(!navigator.onLine)return toast('Dafür brauchst du WLAN');if(!omZones().some(z=>!omHas(z)))return toast('Karte ist schon gespeichert');omLoad(true)};
-$('bSet').onclick=()=>{omTxt();$('sSwing').textContent=S.swing?'An':'Aus';znTxt();const f=S.fam||{};$('fName').value=f.name||'';$('fRole').value=f.role||'K';$('fCode').value=f.code||'';$('sRad').value=String(S.radius);$('sTest').textContent=S.test?'An':'Aus';show('set')};
+$('bSet').onclick=()=>{omTxt();bkShow();$('sSwing').textContent=S.swing?'An':'Aus';znTxt();const f=S.fam||{};$('fName').value=f.name||'';$('fRole').value=f.role||'K';$('fCode').value=f.code||'';$('sRad').value=String(S.radius);$('sTest').textContent=S.test?'An':'Aus';show('set')};
 $('setX').onclick=()=>show('set',false);
 $('sRad').onchange=e=>{S.radius=+e.target.value;save()};
 const znTxt=()=>{$('sZn').textContent='fest: '+ZONES.map(z=>z.name).join(', ')+'; eigene: '+(S.zones||[]).length};
@@ -909,7 +915,54 @@ $('sZAdd').onclick=()=>{if(!pos)return toast('Kein Standort');S.zones=(S.zones||
 $('sZDel').onclick=()=>{S.zones=[];save();znTxt();toast('Eigene Zusatzgebiete gelöscht')};
 $('sHome').onclick=()=>{if(pos){S.home={...pos};save();toast('Spielgebiet neu gesetzt')}};
 $('sTest').onclick=()=>{S.test=!S.test;save();location.reload()};
-$('sReset').onclick=()=>{if(confirm('Wirklich die ganze Sammlung löschen?')){localStorage.removeItem(KEY);location.reload()}};
+$('sReset').onclick=()=>{if(confirm('Wirklich die ganze Sammlung löschen? Auch Familien-Code und Einstellungen auf diesem Handy sind dann weg.')){localStorage.removeItem(KEY);location.reload()}};
+
+// ---------- Sicherung des Spielstands (Eltern-Handy oder Datei) ----------
+const BKEY='trilobitenforce-sicherungen',BF=['xp','digs','gwins','boss','radius','swing','cam','found','gang','spec','home','zones'];let bkLast=0,bkBusy=false;
+const bkTime=ts=>new Date(ts).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const bkArt=st=>Object.keys(st.found||{}).length;
+function bkState(){const o={};for(const k of BF)if(S[k]!=null)o[k]=S[k];return o}
+const bkSig=()=>JSON.stringify([S.xp,S.found,S.gang,S.spec,S.boss,S.zones]);
+function bkClean(st){ // nur bekannte Felder mit gueltigen Werten uebernehmen
+  if(!st||typeof st!=='object'||!Number.isFinite(st.xp)||st.xp<0)return null;const num=v=>Number.isFinite(v)&&v>0?Math.floor(v):0,o={xp:Math.floor(st.xp),found:{},gang:{},spec:{},zones:[]};
+  for(const[k,ok]of[['found',i=>BYID[i]],['gang',i=>GANG[i]],['spec',i=>i==='U'||i==='R']])for(const i of Object.keys(st[k]||{}))if(ok(i)&&num(st[k][i]))o[k][i]=num(st[k][i]);
+  for(const k of['digs','gwins','boss'])o[k]=num(st[k]);o.digs=Math.min(2,o.digs);o.gwins=Math.min(2,o.gwins);
+  if([0,300,500,1000,2000].includes(st.radius))o.radius=st.radius;for(const k of['swing','cam'])o[k]=!!st[k];
+  const geo=z=>z&&Number.isFinite(z.lat)&&Number.isFinite(z.lon)&&Math.abs(z.lat)<85&&Math.abs(z.lon)<=180;
+  if(geo(st.home))o.home={lat:st.home.lat,lon:st.home.lon};
+  if(Array.isArray(st.zones))o.zones=st.zones.filter(z=>geo(z)&&z.r>0&&z.r<=3000).map(z=>({lat:z.lat,lon:z.lon,r:z.r}));return o;
+}
+function bkRestore(raw,ts,after){
+  const st=bkClean(raw);if(!st)return toast('Diese Sicherung ist nicht lesbar');
+  if(!confirm('Spielstand vom '+bkTime(ts)+' zurückholen?\n\nSicherung: '+st.xp+' Punkte, '+bkArt(st)+' Arten\nJetzt auf diesem Handy: '+S.xp+' Punkte, '+bkArt(S)+' Arten\n\nDer jetzige Stand wird ersetzt.'))return;
+  Object.assign(S,st);S.bkSig=null;save();Promise.resolve(after&&after()).finally(()=>location.reload());
+}
+async function bkTick(){ // Kinder-Handy: bei Fortschritt hoechstens alle 5 Minuten sichern
+  if(bkBusy||!navigator.onLine||!S.xp||Date.now()-bkLast<300000)return;const sig=bkSig();if(S.bkSig===sig)return;
+  bkBusy=true;bkLast=Date.now();const ts=Date.now();if(await famSend({t:'bak',n:S.fam.name,ts,s:bkState()})){S.bkSig=sig;S.bkTs=ts;save()}bkBusy=false;
+}
+function bkAll(){try{return JSON.parse(localStorage.getItem(BKEY)||'{}')}catch(e){return{}}}
+function bkGot(o){ // Eltern-Handy: je Kind ein Stand pro Tag, fuenf Tage; der beste Stand bleibt immer erhalten
+  const st=bkClean(o.s),n=String(o.n||'').slice(0,12);if(!st||!n||!Number.isFinite(o.ts))return;const all=bkAll();let l=Object.hasOwn(all,n)?all[n]:[];
+  if(l.some(b=>b.ts===o.ts))return;const day=t=>new Date(t).toDateString();
+  l=l.filter(b=>!(day(b.ts)===day(o.ts)&&b.ts<o.ts&&b.s.xp<=st.xp));l.push({ts:o.ts,s:st});l.sort((a,b)=>b.ts-a.ts);
+  const best=l.reduce((a,b)=>b.s.xp>a.s.xp?b:a);l=l.slice(0,5);if(!l.includes(best))l[l.length-1]=best;
+  all[n]=l;try{localStorage.setItem(BKEY,JSON.stringify(all))}catch(e){}
+}
+function bkShow(){
+  const L=$('bkL'),par=S.fam&&S.fam.role==='E';L.innerHTML='';
+  if(!par){$('bkT').textContent=!S.fam?'Ohne Familien-Verbindung nur als Datei.':S.bkTs?'Zuletzt an das Eltern-Handy geschickt: '+bkTime(S.bkTs)+(S.bkSig===bkSig()?' ✔':' – danach ging es weiter, neue Sicherung folgt im WLAN'):'Noch nicht an das Eltern-Handy geschickt (braucht WLAN).';if(S.fam&&famOk===false&&navigator.onLine)$('bkT').textContent+=' ⚠️ Der Nachrichtendienst nimmt gerade nichts an – bitte als Datei speichern.';return}
+  const all=bkAll(),names=Object.keys(all);$('bkT').textContent=names.length?'Empfangene Sicherungen der Kinder:':'Noch keine Sicherung der Kinder empfangen.';
+  for(const n of names)for(const b of all[n]){const d=document.createElement('div'),t=document.createElement('span'),k=document.createElement('button');
+    t.textContent=n+' · '+bkTime(b.ts)+' · '+b.s.xp+' Punkte, '+bkArt(b.s)+' Arten';k.textContent='Zurückspielen';
+    k.onclick=async()=>{if(confirm('Diesen Stand an das Handy von '+n+' schicken?\n\nDort muss er noch bestätigt werden.'))toast(await famSend({t:'rest',n,ts:Date.now(),bts:b.ts,s:b.s})?'Geschickt – auf dem Handy von '+n+' das Spiel öffnen':'Senden fehlgeschlagen – Internet?')};
+    d.append(t,k);L.appendChild(d)}
+}
+$('bkS').onclick=()=>{const n=(S.fam&&S.fam.name)||'Spieler',u=URL.createObjectURL(new Blob([JSON.stringify({app:'trilobitenforce',v:1,name:n,ts:Date.now(),state:bkState()})],{type:'application/json'})),a=document.createElement('a');
+  a.href=u;a.download='trilobitenforce-'+n.replace(/[^\wäöüÄÖÜß-]/g,'_')+'-'+new Date().toLocaleDateString('sv-SE')+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);toast('Sicherung in „Downloads“ gespeichert')};
+$('bkO').onclick=()=>$('bkF').click();
+$('bkF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let j=null;try{j=JSON.parse(await f.text())}catch(x){}
+  if(!j||j.app!=='trilobitenforce')return toast('Das ist keine Sicherung von Trilobitenforce');bkRestore(j.state,j.ts)};
 
 // ---------- Familien-Verbindung (Standort der Kinder, Nachrichten) ----------
 // Alles wird auf dem Handy mit dem Familien-Code verschluesselt (AES-GCM) und ueber ntfy.sh weitergereicht.
@@ -929,8 +982,9 @@ async function famConn(){ // auch nach jedem Wieder-Online: Verpasstes nachholen
   try{const r=await fetch(NTFY+FT+'/json?poll=1&since=12h');for(const l of(await r.text()).split('\n'))if(l)await famGot(JSON.parse(l),true)}catch(x){}
   ES=new EventSource(NTFY+FT+'/sse');ES.onmessage=ev=>{try{famGot(JSON.parse(ev.data),false)}catch(x){}};
 }
-async function famSend(o){
-  if(!FK)return false;
+let famOk=null; // hat das letzte Senden geklappt?
+async function famSend(o){if(!FK)return false;return famOk=await famPost(o)}
+async function famPost(o){
   try{const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},FK,new TextEncoder().encode(JSON.stringify(o))));
     const b=new Uint8Array(12+ct.length);b.set(iv);b.set(ct,12);return(await fetch(NTFY+FT,{method:'POST',body:btoa(String.fromCharCode(...b))})).ok}catch(x){return false}
 }
@@ -939,6 +993,9 @@ async function famGot(m,old){
   if(m.event!=='message')return;const o=await famOpen(m.message);if(!o)return;const par=S.fam.role==='E';
   if(o.t==='pos'&&par){if(!kids[o.n]||kids[o.n].ts<o.ts)kids[o.n]=o;if(!follow&&!pos)follow=o.n}
   else if(o.t==='msg'&&!par){if(o.ts>(S.fam.seen||0)&&Date.now()-o.ts<12*3600e3){S.fam.seen=o.ts;save();showMsg(o)}}
+  else if(o.t==='bak'&&par){bkGot(o);if($('set').classList.contains('on'))bkShow()}
+  else if(o.t==='rest'&&!par&&o.n===S.fam.name&&o.ts>(S.fam.seenR||0)){S.fam.seenR=o.ts;save();setTimeout(()=>bkRestore(o.s,o.bts,()=>famSend({t:'restok',n:S.fam.name,ts:Date.now()})),50)}
+  else if(o.t==='restok'&&par&&!old)toast(o.n+' hat den Spielstand übernommen ✔');
   else if(o.t==='ack'&&par&&!old)toast(o.n+' hat die Nachricht gelesen ✔');
 }
 function showMsg(o){const more=$('msg').classList.contains('on');curMsg=o;$('msgF').textContent=String(o.from||'ZUHAUSE').toUpperCase();$('msgT').textContent=(more?$('msgT').textContent+'\n':'')+o.text;show('msg');
@@ -946,7 +1003,7 @@ function showMsg(o){const more=$('msg').classList.contains('on');curMsg=o;$('msg
 $('msgOk').onclick=()=>{show('msg',false);famSend({t:'ack',n:S.fam.name,ts:Date.now()})};
 function famTick(){
   if(!FK)return;const now=Date.now();
-  if(S.fam.role!=='E'){if(pos&&navigator.onLine&&now-lastPosSent>60000){lastPosSent=now;famSend({t:'pos',n:S.fam.name,lat:+pos.lat.toFixed(5),lon:+pos.lon.toFixed(5),acc:Math.round(acc),ts:now})}return}
+  if(S.fam.role!=='E'){bkTick();if(pos&&navigator.onLine&&now-lastPosSent>60000){lastPosSent=now;famSend({t:'pos',n:S.fam.name,lat:+pos.lat.toFixed(5),lon:+pos.lon.toFixed(5),acc:Math.round(acc),ts:now})}return}
   const names=Object.keys(kids),t=names.map(n=>n+'|'+Math.round((now-kids[n].ts)/60000)+'|'+(follow===n)).join(';');
   if(t!==kidsTxt){kidsTxt=t;const L=$('kidsL');L.innerHTML='';if(!names.length)L.textContent='Noch kein Kind online';
     for(const n of names){const min=Math.round((now-kids[n].ts)/60000),d=document.createElement('div');d.textContent=(follow===n?'▶ ':'○ ')+n+' · '+(min?'vor '+min+' min':'jetzt');
@@ -956,7 +1013,7 @@ $('bMsg').onclick=async()=>{const t=prompt('Nachricht an die Kinder:');if(!t)ret
 $('fNew').onclick=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=crypto.getRandomValues(new Uint8Array(12));$('fCode').value=[...r].map((b,i)=>(i&&i%4===0?'-':'')+A[b%32]).join('')};
 $('fSave').onclick=()=>{const name=$('fName').value.trim(),code=$('fCode').value.trim().toUpperCase();
   if(!name)return toast('Bitte einen Namen eintragen');if(code.replace(/[^A-Z0-9]/g,'').length<10)return toast('Der Code braucht mindestens 10 Zeichen');
-  S.fam={name,role:$('fRole').value,code,seen:(S.fam&&S.fam.seen)||0};save();location.reload()};
+  S.fam={name,role:$('fRole').value,code,seen:(S.fam&&S.fam.seen)||0,seenR:(S.fam&&S.fam.seenR)||0};save();location.reload()};
 $('fOff').onclick=()=>{S.fam=null;save();location.reload()};
 famInit();omInit();
 
