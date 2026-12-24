@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#3b2f25">
+<meta name="theme-color" content="#0f172a">
 <title>Trilobitenforce</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,Roboto,sans-serif;background:#3b2f25;color:#2a1c12;user-select:none;-webkit-user-select:none;touch-action:none}
@@ -84,9 +86,14 @@ button.main{background:linear-gradient(135deg,#ff9a3c,#e63b2e);color:#fff;border
 #kidsP div{padding:3px 0}#kidsP button{padding:6px 10px;font-size:13px;margin-top:4px}
 #msg{z-index:60;justify-content:center}
 #msgBox{border-radius:22px;background:#ffd23f;color:#0b0b12;border:4px solid #0b0b12;box-shadow:6px 6px 0 #e63b2e;padding:18px;max-width:440px;width:100%;text-align:center}
-#msgT{font-size:24px;margin:14px 0;word-break:break-word}
+#msgT{white-space:pre-line;font-size:24px;margin:14px 0;word-break:break-word}
 .row input{font:inherit;padding:8px;border:0;width:150px}
 .col{flex-direction:column;align-items:stretch}.col label{display:flex;justify-content:space-between;align-items:center;gap:8px}
+/* Abstand zu Kameraloch und Gestenleiste im Vollbild */
+:root{--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
+#lvl,#gps,#fTop{top:calc(10px + var(--t))}#zoom{top:calc(64px + var(--t))}#kidsP{top:calc(78px + var(--t))}#toast{top:calc(84px + var(--t))}
+#btns,#fBtns{bottom:calc(14px + var(--b))}#near{bottom:calc(76px + var(--b))}#attr{bottom:var(--b)}
+.ov:not(#fight){padding-top:calc(18px + var(--t));padding-bottom:calc(18px + var(--b))}
 </style>
 </head>
 <body>
@@ -151,6 +158,7 @@ button.main{background:linear-gradient(135deg,#ff9a3c,#e63b2e);color:#fff;border
     <select id="sRad"><option value="300">300 m</option><option value="500">500 m</option><option value="1000">1 km</option><option value="2000">2 km</option><option value="0">unbegrenzt</option></select></div>
   <div class="row"><span>Mittelpunkt des Spielgebiets</span><button id="sHome">Hier neu setzen</button></div>
   <div class="row"><span>Weiteres Spielgebiet (<span id="sZn"></span>)</span><span><button id="sZAdd">Hier hinzufügen</button> <button id="sZDel">Leeren</button></span></div>
+  <div class="row"><span>Offline-Karte: <b id="sOm"></b></span><button id="sOmB">Laden</button></div>
   <div class="row"><span>Testmodus (ohne GPS, Tippen = Laufen)</span><button id="sTest"></button></div>
   <div class="row col"><b>Familien-Verbindung</b>
     <label>Name auf diesem Handy <input id="fName" maxlength="12"></label>
@@ -326,7 +334,8 @@ function draw(now){
   const cp=(follow&&kids[follow])||pos;if(!cp)return; // Eltern koennen die Karte auf ein Kind stellen
   const c=proj(cp.lat,cp.lon,Z),ts=256*TS,x0=c.x*TS-W/2,y0=c.y*TS-H/2;
   view={x0,y0,mpp:156543.03392*Math.cos(rad(cp.lat))/2**Z/TS};
-  for(let tx=Math.floor(x0/ts);tx<=Math.floor((x0+W)/ts);tx++)for(let ty=Math.floor(y0/ts);ty<=Math.floor((y0+H)/ts);ty++){
+  const om=omFor(cp);if(om)omDraw(om,cp);
+  else for(let tx=Math.floor(x0/ts);tx<=Math.floor((x0+W)/ts);tx++)for(let ty=Math.floor(y0/ts);ty<=Math.floor((y0+H)/ts);ty++){
     const t=tile(Z,tx,ty),px=tx*ts-x0,py=ty*ts-y0;
     if(t.ok)ctx.drawImage(t,px,py,ts+.5,ts+.5);else{ctx.strokeStyle='rgba(0,0,0,.08)';ctx.lineWidth=1;ctx.strokeRect(px,py,ts,ts)}
   }
@@ -366,6 +375,7 @@ function loop(now){
 function tick(){
   if(!started)return;famTick();if(!pos)return;
   if(!S.home){S.home={...pos};save()}
+  omLoad();
   spawns=spawnsNear(pos,Date.now());
   let best=null,bd=1e9;const nowIn=new Set();
   for(const s of spawns){s.d=dist(pos,s);if(s.d<bd){bd=s.d;best=s}if(s.d<=CATCH)nowIn.add(s.id)}
@@ -375,7 +385,7 @@ function tick(){
   if(best){$('arrow').style.visibility='visible';$('arrow').style.transform='rotate('+bearing(pos,best)+'rad)';
     $('nearT').textContent=bd<=CATCH?nm(best)+' in Reichweite – antippen!':(best.spec||best.gang?nm(best):'Nächstes Fossil')+': '+Math.round(bd/5)*5+' m'}
   else{$('arrow').style.visibility='hidden';$('nearT').textContent=out?'Du bist außerhalb des Spielgebiets – geh zurück!':'Hier ist gerade nichts – lauf ein Stück weiter!'}
-  $('gps').textContent=(FK&&S.fam.role!=='E'?'👪 Eltern sehen dich · ':'')+(S.test?'🧪 Testmodus':acc>40?'📡 GPS ungenau (±'+Math.round(acc)+' m)':'📡 GPS ok');
+  $('gps').textContent=(FK&&S.fam.role!=='E'?(navigator.onLine?'👪 Eltern sehen dich · ':'📴 ohne Netz · '):'')+(S.test?'🧪 Testmodus':acc>40?'📡 GPS ungenau (±'+Math.round(acc)+' m)':'📡 GPS ok');
 }
 // Tippen auf die Karte
 let dn=null,pinch=null;const pts=new Map();
@@ -394,6 +404,94 @@ cv.addEventListener('pointerup',e=>{
 });
 $('zi').onclick=()=>setZoom(Math.round(zf)+1);$('zo').onclick=()=>setZoom(Math.round(zf)-1);
 cv.addEventListener('wheel',e=>setZoom(zf-e.deltaY*.002));
+
+// ---------- Offline-Karte: OSM-Daten einmal im WLAN laden und selbst zeichnen ----------
+const OVP=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter'];
+function omKind(t){ // Kleinbuchstabe = Flaeche, Grossbuchstabe = Linie
+  const h=t.highway;
+  if(h&&t.area!=='yes')return/^(motorway|trunk|primary|secondary)/.test(h)?'M':/^(tertiary|unclassified|residential|living_street|road)/.test(h)?'S':h==='service'||h==='pedestrian'?'V':/^(proposed|construction|platform)$/.test(h)?'':'P';
+  if(t.building)return'b';if(t.railway)return'R';if(t.waterway)return'B';
+  const l=t.landuse,n=t.natural,e=t.leisure;
+  if(n==='water'||l==='basin'||l==='reservoir')return'w';if(n==='wood'||l==='forest')return'f';if(e==='pitch'||e==='playground')return'p';
+  if(n||e||/^(meadow|grass|cemetery|recreation_ground|village_green|allotments|orchard|vineyard)$/.test(l))return'g';
+  if(/^(farmland|farmyard)$/.test(l))return'a';if(/^(industrial|commercial|retail|railway)$/.test(l))return'i';if(l==='residential')return'r';return'';
+}
+function omRings(ws){ // Teilstuecke von Multipolygonen zu geschlossenen Ringen verbinden
+  const out=[],same=(a,b)=>a.lat===b.lat&&a.lon===b.lon;ws=ws.map(w=>w.slice());
+  while(ws.length){let r=ws.pop(),go=true;while(go&&!same(r[0],r[r.length-1])){go=false;const e=r[r.length-1];
+    for(let i=0;i<ws.length;i++){const w=ws[i];if(same(w[0],e)||same(w[w.length-1],e)){if(!same(w[0],e))w.reverse();r=r.concat(w.slice(1));ws.splice(i,1);go=true;break}}}
+    if(r.length>3)out.push(r)}
+  return out;
+}
+function omBuild(els,z){ // kompakt: Koordinaten als Differenzen in Millionstel Grad ab Gebietsmitte
+  const f=[],L=[],pack=g=>{const o=[];let a=0,b=0;for(const q of g){const y=Math.round((q.lat-z.lat)*1e6),x=Math.round((q.lon-z.lon)*1e6);if(o.length&&x===b&&y===a)continue;o.push(x-b,y-a);a=y;b=x}return o};
+  for(const e of els){const t=e.tags||{};
+    if(e.type==='node'){if(t.place&&t.name)L.push([t.name,Math.round((e.lon-z.lon)*1e6),Math.round((e.lat-z.lat)*1e6)]);continue}
+    const k=omKind(t);if(!k)continue;let rs=[];
+    if(e.type==='way'&&e.geometry)rs=[e.geometry.filter(Boolean)];
+    else if(e.members)for(const role of['outer','inner'])rs=rs.concat(omRings(e.members.filter(m=>m.geometry&&(m.role||'outer')===role).map(m=>m.geometry.filter(Boolean)).filter(g=>g.length>1)));
+    rs=rs.filter(r=>r.length>1).map(pack);if(rs.length)f.push('MSVP'.includes(k)&&t.name?[k,rs,t.name]:[k,rs])}
+  return{v:1,lat:z.lat,lon:z.lon,r:z.r,f,L};
+}
+const OM=[],OMS={r:'#efe9df',i:'#e6e2ea',a:'#f5edcf',g:'#cfe8b4',f:'#a5d08d',p:'#b4e3c8',w:'#8fcdf0',b:'#d8c6b4'};let omBusy=false,omNext=0,omWait=60000;
+function omAdd(d){ // in Kartenkoordinaten (Zoomstufe 0) umrechnen
+  const N=s=>{const p=proj(d.lat+s[1]/1e6,d.lon+s[0]/1e6,0);return[p.x,p.y]};
+  const fs=d.f.map(([k,rs,n])=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const R=rs.map(r=>{const o=new Float64Array(r.length);let a=0,b=0;for(let i=0;i<r.length;i+=2){a+=r[i];b+=r[i+1];const[x,y]=N([a,b]);o[i]=x;o[i+1]=y;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}return o});return{k,R,n,x0,y0,x1,y1}});
+  const by={};for(const f of fs)(by[f.k]=by[f.k]||[]).push(f);
+  const i=OM.findIndex(o=>o.lat===d.lat&&o.lon===d.lon);if(i>=0)OM.splice(i,1);
+  OM.push({lat:d.lat,lon:d.lon,r:d.r,by,L:(d.L||[]).map(l=>[l[0],...N([l[1],l[2]])])});omC=null;
+}
+function omZones(){return(S.home?[{lat:S.home.lat,lon:S.home.lon,r:S.radius||2000}]:[]).concat(S.zones||[])}
+function omHas(z){return OM.some(o=>dist(o,z)+z.r<=o.r+30)}
+function omFor(p){return OM.find(o=>dist(o,p)<=o.r+300)}
+const omKey=z=>'karte/'+z.lat.toFixed(5)+'_'+z.lon.toFixed(5)+'_'+z.r;
+async function omFetch(z){
+  const R=Math.min(3000,z.r+400),a='(around:'+R+','+z.lat.toFixed(5)+','+z.lon.toFixed(5)+')';
+  const q='[out:json][timeout:60];(way'+a+'[highway];way'+a+'[building];nwr'+a+'[natural~"^(water|wood|scrub|grassland)$"];nwr'+a+'[landuse];nwr'+a+'[leisure~"^(park|pitch|playground|garden)$"];way'+a+'[waterway~"^(river|stream|canal)$"];way'+a+'[railway=rail];node'+a+'[place~"^(town|village|hamlet|suburb)$"];);out geom;';
+  for(const h of OVP)try{const r=await fetch(h,{method:'POST',body:new URLSearchParams({data:q}),signal:AbortSignal.timeout(75000)});if(!r.ok)continue;const j=await r.json();if(j.remark||!j.elements||!j.elements.length)continue;return omBuild(j.elements,{lat:z.lat,lon:z.lon,r:z.r})}catch(e){}
+  return null;
+}
+async function omLoad(force){ // fehlende Gebiete laden; bei ueberlastetem Server spaeter erneut
+  if(omBusy||!navigator.onLine||(!force&&Date.now()<omNext))return;const miss=omZones().filter(z=>!omHas(z));if(!miss.length)return;
+  omBusy=true;omTxt();let ok=true;
+  for(const z of miss){const d=await omFetch(z);if(!d){ok=false;continue}omAdd(d);try{await(await caches.open('tf-karte')).put(omKey(z),new Response(JSON.stringify(d)))}catch(e){ok=false}}
+  omBusy=false;omWait=ok?60000:Math.min(omWait*2,900000);omNext=Date.now()+omWait;omTxt();toast(ok?'🗺️ Offline-Karte gespeichert':'Offline-Karte noch nicht geladen – ich versuche es gleich wieder');
+}
+function omTxt(){const m=omZones().filter(z=>!omHas(z)).length;$('sOm').textContent=omBusy?'wird geladen …':!S.home?'erst Spiel starten':m?m+(m===1?' Gebiet fehlt':' Gebiete fehlen'):'gespeichert ✔'}
+async function omInit(){
+  try{const c=await caches.open('tf-karte');for(const k of await c.keys())omAdd(await(await c.match(k)).json())}catch(e){}
+  try{const r=await fetch('neuenstein.json');if(r.ok)omAdd(await r.json())}catch(e){}
+  omTxt();
+}
+let omC=null;
+function omPaint(o,cx,cy,sc,w,h,mpp){ // cx,cy = Mitte in Zoomstufe-0-Koordinaten, sc = Pixel je Einheit
+  const c=omC.cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#f3f0e6';c.fillRect(0,0,w,h);c.lineJoin='round';c.lineCap='round';
+  const X0=cx-w/2/sc,Y0=cy-h/2/sc,X1=cx+w/2/sc,Y1=cy+h/2/sc,vis=k=>(o.by[k]||[]).filter(f=>f.x1>X0&&f.x0<X1&&f.y1>Y0&&f.y0<Y1);
+  const path=(fs,cl)=>{c.beginPath();for(const f of fs)for(const r of f.R){for(let i=0;i<r.length;i+=2){const x=(r[i]-X0)*sc,y=(r[i+1]-Y0)*sc;i?c.lineTo(x,y):c.moveTo(x,y)}if(cl)c.closePath()}};
+  const area=k=>{c.fillStyle=OMS[k];for(const f of vis(k)){path([f],1);c.fill('evenodd')}};
+  for(const k of'raigfpw')area(k);
+  const line=(k,m,min,col,dash)=>{path(vis(k));c.setLineDash(dash||[]);c.strokeStyle=col;c.lineWidth=Math.max(min,m/mpp);c.stroke();c.setLineDash([])};
+  line('B',3,2,'#8fcdf0');
+  if(zf>=15){area('b');if(zf>=16.5){path(vis('b'),1);c.strokeStyle='#b9a48e';c.lineWidth=1;c.stroke()}}
+  line('P',1.5,1.5,'#c08a5a',[5,4]);
+  for(const[k,m,min]of[['V',4,2],['S',7,3],['M',10,5]])line(k,m+1.5,min+2,'#b8b0a4');
+  line('V',4,2,'#fff');line('S',7,3,'#fff');line('M',10,5,'#ffd97a');line('R',2.5,2.5,'#6b7280');line('R',1.2,1.2,'#fff',[7,7]);
+  c.textAlign='center';c.textBaseline='middle';const put=(t,x,y,a,f,col)=>{c.save();c.translate(x,y);c.rotate(a);c.font=f;c.lineWidth=4;c.strokeStyle='rgba(255,255,255,.9)';c.strokeText(t,0,0);c.fillStyle=col;c.fillText(t,0,0);c.restore()};
+  if(zf>=16){const done=[];for(const k of'MSVP')for(const f of vis(k)){if(!f.n)continue;const r=f.R[0];let b=0,bx=0,by=0,ba=0;
+    for(let i=0;i+3<r.length;i+=2){const x=(r[i]+r[i+2])/2,y=(r[i+1]+r[i+3])/2,l=Math.hypot(r[i+2]-r[i],r[i+3]-r[i+1])*sc;if(l>b&&x>X0&&x<X1&&y>Y0&&y<Y1){b=l;bx=(x-X0)*sc;by=(y-Y0)*sc;ba=Math.atan2(r[i+3]-r[i+1],r[i+2]-r[i])}}
+    if(b<24||done.some(d=>Math.hypot(d[1]-bx,d[2]-by)<(d[0]===f.n?260:46)))continue;done.push([f.n,bx,by]);if(ba>Math.PI/2)ba-=Math.PI;if(ba<-Math.PI/2)ba+=Math.PI;put(f.n,bx,by,ba,'600 12px "Segoe UI",Roboto,sans-serif','#4b4033')}}
+  else for(const[n,x,y]of o.L)if(x>X0&&x<X1&&y>Y0&&y<Y1)put(n,(x-X0)*sc,(y-Y0)*sc,0,'800 16px "Segoe UI",Roboto,sans-serif','#2a1c12');
+}
+function omDraw(o,cp){ // grosses Zwischenbild, nur bei Bewegung oder Zoom neu zeichnen
+  const p=proj(cp.lat,cp.lon,0),sc=2**Z*TS,w=Math.ceil(W*1.5),h=Math.ceil(H*1.5),now=performance.now();
+  const stale=!omC||omC.o!==o||omC.w!==w||omC.h!==h||omC.dpr!==dpr;
+  if(stale||Math.abs(p.x-omC.x)*sc>W*.2||Math.abs(p.y-omC.y)*sc>H*.2||(omC.sc!==sc&&now-omC.t>250)){
+    if(stale){const k=document.createElement('canvas');k.width=w*dpr;k.height=h*dpr;omC={cv:k,o,w,h,dpr}}
+    omC.x=p.x;omC.y=p.y;omC.sc=sc;omC.t=now;omPaint(o,p.x,p.y,sc,w,h,view.mpp)}
+  const q=sc/omC.sc;ctx.drawImage(omC.cv,W/2+(omC.x-p.x)*sc-w*q/2,H/2+(omC.y-p.y)*sc-h*q/2,w*q,h*q);
+}
+if('serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){} // Spielstand und Karte nicht automatisch loeschen lassen
 
 // ---------- Ton / Hinweise ----------
 let AC;function snd(f,d,type,v){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type||'square';o.frequency.value=f;g.gain.value=v||.05;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
@@ -802,7 +900,8 @@ $('colX').onclick=()=>show('col',false);
 
 // ---------- Einstellungen ----------
 $('sSwing').onclick=()=>{S.swing=!S.swing;save();$('sSwing').textContent=S.swing?'An':'Aus'};
-$('bSet').onclick=()=>{$('sSwing').textContent=S.swing?'An':'Aus';znTxt();const f=S.fam||{};$('fName').value=f.name||'';$('fRole').value=f.role||'K';$('fCode').value=f.code||'';$('sRad').value=String(S.radius);$('sTest').textContent=S.test?'An':'Aus';show('set')};
+$('sOmB').onclick=()=>{if(!navigator.onLine)return toast('Dafür brauchst du WLAN');if(!omZones().some(z=>!omHas(z)))return toast('Karte ist schon gespeichert');omLoad(true)};
+$('bSet').onclick=()=>{omTxt();$('sSwing').textContent=S.swing?'An':'Aus';znTxt();const f=S.fam||{};$('fName').value=f.name||'';$('fRole').value=f.role||'K';$('fCode').value=f.code||'';$('sRad').value=String(S.radius);$('sTest').textContent=S.test?'An':'Aus';show('set')};
 $('setX').onclick=()=>show('set',false);
 $('sRad').onchange=e=>{S.radius=+e.target.value;save()};
 const znTxt=()=>{$('sZn').textContent='fest: '+ZONES.map(z=>z.name).join(', ')+'; eigene: '+(S.zones||[]).length};
@@ -823,6 +922,10 @@ async function famInit(){
   const h=new Uint8Array(await crypto.subtle.digest('SHA-256',e.encode('tf-topic:'+code)));
   FT='tf'+[...h.slice(0,16)].map(b=>b.toString(16).padStart(2,'0')).join('');
   if(f.role==='E')$('kidsP').style.display='block';
+  addEventListener('online',()=>{lastPosSent=0;famConn()});await famConn();
+}
+async function famConn(){ // auch nach jedem Wieder-Online: Verpasstes nachholen
+  if(ES)ES.close();ES=null;if(!navigator.onLine)return;
   try{const r=await fetch(NTFY+FT+'/json?poll=1&since=12h');for(const l of(await r.text()).split('\n'))if(l)await famGot(JSON.parse(l),true)}catch(x){}
   ES=new EventSource(NTFY+FT+'/sse');ES.onmessage=ev=>{try{famGot(JSON.parse(ev.data),false)}catch(x){}};
 }
@@ -835,15 +938,15 @@ async function famOpen(m){try{const b=Uint8Array.from(atob(m),c=>c.charCodeAt(0)
 async function famGot(m,old){
   if(m.event!=='message')return;const o=await famOpen(m.message);if(!o)return;const par=S.fam.role==='E';
   if(o.t==='pos'&&par){if(!kids[o.n]||kids[o.n].ts<o.ts)kids[o.n]=o;if(!follow&&!pos)follow=o.n}
-  else if(o.t==='msg'&&!par){if(o.ts>(S.fam.seen||0)&&Date.now()-o.ts<6*3600e3){S.fam.seen=o.ts;save();showMsg(o)}}
+  else if(o.t==='msg'&&!par){if(o.ts>(S.fam.seen||0)&&Date.now()-o.ts<12*3600e3){S.fam.seen=o.ts;save();showMsg(o)}}
   else if(o.t==='ack'&&par&&!old)toast(o.n+' hat die Nachricht gelesen ✔');
 }
-function showMsg(o){curMsg=o;$('msgF').textContent=String(o.from||'ZUHAUSE').toUpperCase();$('msgT').textContent=o.text;show('msg');
+function showMsg(o){const more=$('msg').classList.contains('on');curMsg=o;$('msgF').textContent=String(o.from||'ZUHAUSE').toUpperCase();$('msgT').textContent=(more?$('msgT').textContent+'\n':'')+o.text;show('msg');
   try{navigator.vibrate&&navigator.vibrate([400,150,400,150,400])}catch(e){}[880,660,880,660].forEach((f,i)=>setTimeout(()=>snd(f,.25,'square',.15),i*280))}
 $('msgOk').onclick=()=>{show('msg',false);famSend({t:'ack',n:S.fam.name,ts:Date.now()})};
 function famTick(){
   if(!FK)return;const now=Date.now();
-  if(S.fam.role!=='E'){if(pos&&now-lastPosSent>60000){lastPosSent=now;famSend({t:'pos',n:S.fam.name,lat:+pos.lat.toFixed(5),lon:+pos.lon.toFixed(5),acc:Math.round(acc),ts:now})}return}
+  if(S.fam.role!=='E'){if(pos&&navigator.onLine&&now-lastPosSent>60000){lastPosSent=now;famSend({t:'pos',n:S.fam.name,lat:+pos.lat.toFixed(5),lon:+pos.lon.toFixed(5),acc:Math.round(acc),ts:now})}return}
   const names=Object.keys(kids),t=names.map(n=>n+'|'+Math.round((now-kids[n].ts)/60000)+'|'+(follow===n)).join(';');
   if(t!==kidsTxt){kidsTxt=t;const L=$('kidsL');L.innerHTML='';if(!names.length)L.textContent='Noch kein Kind online';
     for(const n of names){const min=Math.round((now-kids[n].ts)/60000),d=document.createElement('div');d.textContent=(follow===n?'▶ ':'○ ')+n+' · '+(min?'vor '+min+' min':'jetzt');
@@ -855,7 +958,7 @@ $('fSave').onclick=()=>{const name=$('fName').value.trim(),code=$('fCode').value
   if(!name)return toast('Bitte einen Namen eintragen');if(code.replace(/[^A-Z0-9]/g,'').length<10)return toast('Der Code braucht mindestens 10 Zeichen');
   S.fam={name,role:$('fRole').value,code,seen:(S.fam&&S.fam.seen)||0};save();location.reload()};
 $('fOff').onclick=()=>{S.fam=null;save();location.reload()};
-famInit();
+famInit();omInit();
 
 // ---------- Start ----------
 function startTest(){S.test=true;pos=S.testPos||S.home||{lat:50.9787,lon:11.0328};acc=0;save();begin();toast('Testmodus: Tippe auf die Karte, um zu laufen')}
