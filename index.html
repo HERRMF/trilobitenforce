@@ -129,7 +129,7 @@ button.main{background:linear-gradient(135deg,#ff9a3c,#e63b2e);color:#fff;border
 
 <div class="ov" id="fight"><video id="vid" playsinline muted></video><canvas id="fcv"></canvas>
   <div id="fTop" class="pill"></div><div id="boom"></div>
-  <div id="fBtns"><button id="fCam">📷 Kamera</button><span id="fWeap" class="pill"></span><button id="fX">Flucht</button></div>
+  <div id="fBtns"><button id="fCam">📷 Kamera</button><button id="fWeap"></button><button id="fX">Flucht</button></div>
 </div>
 
 <div class="ov" id="quiz"><h2 id="qzT"></h2><div id="qzQ"></div><div id="qzA"></div><button class="close" id="qzX">Abbrechen</button></div>
@@ -389,7 +389,7 @@ function tick(){
   inRange=nowIn;
   const out=!inArea(pos);
   if(best){$('arrow').style.visibility='visible';$('arrow').style.transform='rotate('+bearing(pos,best)+'rad)';
-    $('nearT').textContent=bd<=CATCH?nm(best)+' in Reichweite – antippen!':(best.spec||best.gang?nm(best):'Nächstes Fossil')+': '+Math.round(bd/5)*5+' m'}
+    $('nearT').textContent=bd<=CATCH?nm(best)+' '+Math.round(bd)+' m – antippen!'+(best.gang&&!best.boss?(bd<15?' Hammer zählt doppelt!':' Unter 15 m: Hammer ×2'):''):(best.spec||best.gang?nm(best):'Nächstes Fossil')+': '+Math.round(bd/5)*5+' m'}
   else{$('arrow').style.visibility='hidden';$('nearT').textContent=out?'Du bist außerhalb des Spielgebiets – geh zurück!':'Hier ist gerade nichts – lauf ein Stück weiter!'}
   $('gps').textContent=(FK&&S.fam.role!=='E'?(!navigator.onLine?'📴 ohne Netz · ':famOk?'👪 Eltern sehen dich · ':famOk===false?'⚠️ Eltern nicht erreichbar · ':''):'')+(S.test?'🧪 Testmodus':acc>40?'📡 GPS ungenau (±'+Math.round(acc)+' m)':'📡 GPS ok');
 }
@@ -576,17 +576,26 @@ function drawTrilo(c,x,y,h,t,col,q,spin){ // Figur nach der Kinderzeichnung: run
 }
 function openFight(s,d){
   const n=s.boss?0:s.gang,ham=d<15;
-  F={s,ham,t:0,left:60,yaw:0,yawT:0,pitch:ham?-.3:0,pitchT:ham?-.3:0,h0:null,gyro:false,cam:false,tr:[],bar:[],parts:[],crat:[],ball:null,
+  F={s,ham,near:ham,byH:0,byC:0,t:0,left:60,yaw:0,yawT:0,pitch:ham?-.3:0,pitchT:ham?-.3:0,h0:null,gyro:false,cam:false,tr:[],bar:[],parts:[],crat:[],ball:null,
      charge:-1,swing:0,cool:0,shake:0,recoil:0,got:[],done:false,broken:false,combo:0,comboT:0,pd:null,mv:0,last:performance.now()};
   for(let i=0;i<n;i++)F.tr.push({i:(hash(s.id)+i)%4,a:-i*(ham?.45:.11),r:ham?2.4:7.5,w:ham?.6:.22,dir:1,ph:i*1.7,q:0,st:0,tm:0,vy:0,y:0,x:0,z:9,spin:0});
-  if(!ham)for(let i=0;i<3;i++){const a=(i-1)*.7+.2,r=6.5+i*1.2;F.bar.push({x:Math.sin(a)*r,z:Math.cos(a)*r,on:true,fuse:-1})}
   F.mud=[];F.splat=[];F.hist=[];
   if(s.boss){F.left=90;F.boss={hp:20,max:20,a:0,r:ham?3.2:8,w:ham?.45:.18,dir:1,st:0,tm:0,next:5,sink:0,flash:0,throwT:3,die:0,x:0,z:ham?3.2:8}}
   F.W=180;F.H=Math.round(180*innerHeight/innerWidth);F.k=Math.min(2,window.devicePixelRatio||1)*innerWidth/180;fcv.width=Math.round(F.W*F.k);fcv.height=Math.round(F.H*F.k);F.f=170;
-  $('fWeap').textContent=ham?'🔨 Holzhammer':'💣 Kanone';show('fight');addEventListener('deviceorientation',onOri);if(ham&&S.swing){addEventListener('devicemotion',onMotion);$('fWeap').textContent='🔨 Schwingen!'}
+  show('fight');addEventListener('deviceorientation',onOri);setWeapon(ham,true);
   if(S.cam)camOn();requestAnimationFrame(floop);
-  toast(ham?(S.swing?'Schwing das Handy wie einen Hammer – gut festhalten!':'Tippen = Zuhauen!'):'Halten = Aufladen, Loslassen = Feuer!');
 }
+function setWeapon(ham,first){ // Waffenwechsel: Hammer holt die Gegner heran, Kanone haelt sie auf Abstand
+  F.ham=ham;F.charge=-1;F.pd=null;const live=F.tr.filter(m=>!m.st),a0=live.length?live[0].a:0;
+  live.forEach((m,i)=>{m.rT=ham?2.4:7.5;m.w=ham?.6:.22;if(!F.broken)m.a=a0-i*(ham?.45:.11);if(first)m.r=m.rT});
+  if(F.boss){const B=F.boss;B.rT=ham?3.2:8;B.w=ham?.45:.18;if(first)B.r=B.rT}
+  if(!F.gyro)F.pitchT=ham?-.3:0;
+  if(!ham&&!F.armed){F.armed=true;for(let i=0;i<3;i++){const a=(i-1)*.7+.2,r=6.5+i*1.2;F.bar.push({x:Math.sin(a)*r,z:Math.cos(a)*r,on:true,fuse:-1})}}
+  removeEventListener('devicemotion',onMotion);if(ham&&S.swing)addEventListener('devicemotion',onMotion);
+  $('fWeap').textContent=(ham?'🔨 Hammer':'💣 Kanone')+' ⇄';
+  toast(ham?(S.swing?'Schwing das Handy wie einen Hammer – gut festhalten!':'Tippen = Zuhauen!')+(F.near&&!F.boss?' Doppelte Punkte aus der Nähe!':''):'Halten = Aufladen, Loslassen = Feuer!');
+}
+$('fWeap').onclick=()=>{if(F&&!F.done)setWeapon(!F.ham)};
 function onOri(e){ // Blickrichtung der Rueckkamera aus den Lagesensoren
   if(!F||e.alpha==null||e.beta==null)return;const a=rad(e.alpha),b=rad(e.beta),g=rad(e.gamma||0);
   const x=-Math.sin(g),y=Math.sin(b)*Math.cos(g),z=-Math.cos(b)*Math.cos(g),h=Math.atan2(Math.cos(a)*x-Math.sin(a)*y,Math.sin(a)*x+Math.cos(a)*y);
@@ -605,7 +614,7 @@ function prj(x,y,z){const s=Math.sin(F.yaw),c=Math.cos(F.yaw),xc=x*c-z*s,zc=x*s+
 function boomTxt(t){const b=$('boom');b.textContent=t;b.classList.remove('go');void b.offsetWidth;b.classList.add('go')}
 function announce(n,ham){if(n)boomTxt(n===1?(ham?'PLATT!':'WUMMS!'):(['','','DOPPEL','DREIER','VIERER'][n]||'MEGA')+(ham?'-PLATT!':'-WUMMS!'))}
 function puff(p,n,cols,pw){if(!p)return;for(let i=0;i<n;i++){const a=Math.random()*7,v=(.5+Math.random())*p.k*pw;F.parts.push({x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-p.k*pw,l:.5+Math.random()*.5,c:cols[i%cols.length],s:Math.max(1,p.k*.1)})}}
-function hitM(m,st){m.st=st;m.tm=0;m.vy=6+Math.random()*3;F.got.push(m.i);if(!F.broken){F.broken=true;for(const o of F.tr)o.dir=Math.random()<.5?-1:1}}
+function hitM(m,st){m.st=st;m.tm=0;m.vy=6+Math.random()*3;F.got.push(m.i);st===1?F.byH++:F.byC++;if(!F.broken){F.broken=true;for(const o of F.tr)o.dir=Math.random()<.5?-1:1}}
 function strike(){
   if(F.cool>0)return;F.cool=.4;F.swing=1;let n=0;
   for(const m of F.tr){if(m.st)continue;const p=prj(m.x,0,m.z);if(p&&p.zc<4.5&&Math.abs(p.x-F.W/2)<F.W*.2){hitM(m,1);puff(p,14,DUST,1.2);n++}}
@@ -632,12 +641,12 @@ function floop(now){
   if(F.comboT>0){F.comboT-=dt;if(F.comboT<=0){announce(F.combo,false);F.combo=0}}
   const gdir=Math.sin(F.t*.5)>-.3?1:-1;let alive=0,busy=0;
   for(const m of F.tr){
-    if(m.st===0){alive++;m.a+=m.w*(F.broken?1.9*m.dir:gdir)*dt;const rr=m.r+Math.sin(F.t*.9+(F.broken?m.ph:0))*(F.ham?.5:1.5);m.x=Math.sin(m.a)*rr;m.z=Math.cos(m.a)*rr;m.y=Math.abs(Math.sin(F.t*6+m.ph))*.12}
+    if(m.st===0){alive++;m.r+=(m.rT-m.r)*Math.min(1,dt*4);m.a+=m.w*(F.broken?1.9*m.dir:gdir)*dt;const rr=m.r+Math.sin(F.t*.9+(F.broken?m.ph:0))*(F.ham?.5:1.5);m.x=Math.sin(m.a)*rr;m.z=Math.cos(m.a)*rr;m.y=Math.abs(Math.sin(F.t*6+m.ph))*.12}
     else if(m.st===1){m.tm+=dt;m.q=Math.min(1,m.tm*8);m.y=0;if(m.tm<1)busy++;else m.st=3}
     else if(m.st===2){m.tm+=dt;m.y+=m.vy*dt;m.vy-=5*dt;m.spin+=dt*14;if(m.tm<1.1)busy++;else m.st=3}
   }
   if(F.boss){const B=F.boss; // Endgegner: laeuft, graebt sich ein, wirft Schlamm
-    if(B.hp>0){alive++;B.tm+=dt;B.flash=Math.max(0,B.flash-dt);
+    if(B.hp>0){alive++;B.r+=(B.rT-B.r)*Math.min(1,dt*4);B.tm+=dt;B.flash=Math.max(0,B.flash-dt);
       if(B.st===0){B.a+=B.w*B.dir*dt;B.sink=Math.max(0,B.sink-dt*2);if(B.tm>B.next){B.st=1;B.tm=0}
         B.throwT-=dt;if(B.throwT<=0){B.throwT=2.5+Math.random()*2;F.mud.push({x:B.x,z:B.z,t:0})}}
       else{B.sink=Math.min(1,B.sink+dt*2);if(B.tm>1.6){B.st=0;B.tm=0;B.next=4+Math.random()*3;B.a+=(Math.random()<.5?-1:1)*(1+Math.random());B.dir=Math.random()<.5?-1:1}}
@@ -719,7 +728,7 @@ function endFight(){
     $('cMeta').textContent=win?(f.ham?'Mit dem Holzhammer bezwungen':'Mit der Kanone bezwungen'):'Er hatte noch '+f.boss.hp+' von '+f.boss.max+' Lebenspunkten';
     $('cFact').textContent=win?'Er hinterlässt dir ein legendäres Isotelus-Fossil für die Sammlung. Besiegte Endgegner: '+S.boss+'.':'Er wartet noch an derselben Stelle – versuch es gleich noch einmal! Tipp: Sprengfässer machen besonders viel Schaden, und wenn er sich eingräbt, ist er nicht zu treffen.';
     $('xpGain').textContent=win?'+'+xp+' Punkte'+(level()>l0?' · Aufstieg: '+title()+'!':''):'';$('cOk').textContent='Weiter!';show('card');hud();return}
-  const n=f.got.length,all=n===f.tr.length,xp=n*30+(all?40:0),l0=level();
+  const n=f.got.length,all=n===f.tr.length,close=f.near?f.byH:0,xp=n*30+close*30+(all?40:0),l0=level();
   S.caught[f.s.id]=f.s.until;for(const i of f.got)S.gang[i]=(S.gang[i]||0)+1;S.xp+=xp;
   if(n){S.gwins=(S.gwins||0)+1; // nach jedem dritten gewonnenen Bandenkampf taucht der Endgegner auf
     if(S.gwins>=3&&pos){S.gwins=0;const b=Math.random()*6.28;S.bossG={id:'boss'+Date.now(),lat:pos.lat+Math.cos(b)*25/111320,lon:pos.lon+Math.sin(b)*25/(111320*Math.cos(rad(pos.lat))),until:Date.now()+3600e3};
@@ -730,9 +739,9 @@ function endFight(){
   f.got.forEach((i,k)=>drawTrilo(c,200+(k-(n-1)/2)*95,335,225,k,GANG[i].c,0));
   $('cNew').textContent=all?'💥 Ganze Bande erwischt! 💥':n?'Der Rest ist entwischt!':'Alle entwischt!';
   $('cName').textContent=n+' von '+f.tr.length+' geschnappt';$('cRar').textContent='Trilo-Bande';$('cRar').style.background='#ff5fa2';
-  $('cMeta').textContent=f.ham?'Mit dem Holzhammer platt geklopft':'Mit der Kanone weggepustet';
-  $('cFact').textContent=n?'In deiner Sammlung: '+f.got.map(i=>GANG[i].n).join(', ')+'.':'Geh beim nächsten Mal näher ran oder ziele ein Stück vor die Bande.';
-  $('xpGain').textContent='+'+xp+' Punkte'+(all?' (mit Bonus)':'')+(level()>l0?' · Aufstieg: '+title()+'!':'');$('cOk').textContent='Weiter!';show('card');hud();
+  $('cMeta').textContent=f.byH&&f.byC?'Mit Holzhammer und Kanone erwischt':(n?f.byH:f.ham)?'Mit dem Holzhammer platt geklopft':'Mit der Kanone weggepustet';
+  $('cFact').textContent=n?'In deiner Sammlung: '+f.got.map(i=>GANG[i].n).join(', ')+'.':'Wechsle beim nächsten Mal die Waffe oder ziele ein Stück vor die Bande.';
+  $('xpGain').textContent='+'+xp+' Punkte'+(all?' (mit Bonus)':'')+(close?' · Hammer aus der Nähe ×2':'')+(level()>l0?' · Aufstieg: '+title()+'!':'');$('cOk').textContent='Weiter!';show('card');hud();
   if(n)[523,659,784,1047].forEach((q,i)=>setTimeout(()=>snd(q,.2,'sine',.12),i*110));
 }
 
