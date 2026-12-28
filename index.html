@@ -43,7 +43,8 @@ button.main{background:#e8a31c;font-size:18px;padding:14px 26px}
 #cardBox .fact{background:#efe3cc;border-radius:12px;padding:10px;margin:10px 0;line-height:1.4;font-size:15px}
 #cardBox .meta{font-size:14px;opacity:.8;margin:6px 0}
 #xpGain{font-weight:800;color:#b5651d;font-size:18px;margin:6px 0}
-#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:460px;margin:8px 0 16px}
+#lvl{max-width:62%}
+#grid,#shG{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:460px;margin:8px 0 16px}
 .cell{background:#fff8eb;color:#2a1c12;border-radius:14px;padding:6px 4px;text-align:center;font-size:12px;font-weight:600;border:3px solid transparent}
 .cell canvas{width:100%;aspect-ratio:1;display:block}
 .cell.no{background:#6b5846;color:#d9cbb3}
@@ -103,7 +104,7 @@ button.main{background:linear-gradient(135deg,#ff9a3c,#e63b2e);color:#fff;border
 <div id="gps" class="pill">GPS …</div>
 <div id="zoom"><button id="zi">+</button><button id="zo">−</button><button id="z3" style="font-size:15px">3D</button><button id="zc" style="display:none;background:#1e78ff">🎯</button></div>
 <div id="near" class="pill"><span id="arrow">↑</span><span id="nearT">Suche Fossilien …</span></div>
-<div id="btns"><button id="bCol">📖 Sammlung</button><button id="bSet">⚙️</button></div>
+<div id="btns"><button id="bCol">📖 Sammlung</button><button id="bShop">🛒</button><button id="bSet">⚙️</button></div>
 <div id="attr">© OpenStreetMap-Mitwirkende</div>
 <div id="kidsP" class="pill"><div id="kidsL"></div><button id="bMsg">📣 Nachricht</button></div>
 <div id="toast"></div>
@@ -129,7 +130,7 @@ button.main{background:linear-gradient(135deg,#ff9a3c,#e63b2e);color:#fff;border
 
 <div class="ov" id="fight"><video id="vid" playsinline muted></video><canvas id="fcv"></canvas>
   <div id="fTop" class="pill"></div><div id="boom"></div>
-  <div id="fBtns"><button id="fCam">📷 Kamera</button><button id="fWeap"></button><button id="fX">Flucht</button></div>
+  <div id="fBtns"><button id="fCam">📷 Kamera</button><button id="fWeap"></button><button id="fStink" style="display:none"></button><button id="fX">Flucht</button></div>
 </div>
 
 <div class="ov" id="asm"><h2 id="asT"></h2><p id="asH" style="margin:0"></p><canvas id="asC" width="720" height="560" style="width:min(94vw,560px);background:#e6d8b8;border-radius:22px;margin:12px 0;touch-action:none"></canvas><button class="close" id="asX">Später</button></div>
@@ -153,6 +154,17 @@ button.main{background:linear-gradient(135deg,#ff9a3c,#e63b2e);color:#fff;border
   <h2 id="colT">Sammlung</h2>
   <div id="grid"></div>
   <button class="close" id="colX">Zurück zur Karte</button>
+</div>
+
+<div class="ov" id="shop">
+  <h2>🛒 Knochen-Shop</h2>
+  <div class="note" style="font-size:20px;font-weight:800">🪙 <span id="shC"></span> Taler</div>
+  <p>Tausche Fossilien gegen Taler und hol dir dafür Waffen!</p>
+  <div id="shW" style="width:100%;max-width:460px"></div>
+  <h2 style="margin-top:14px">Fossilien eintauschen</h2>
+  <button id="shD">Alle doppelten eintauschen</button>
+  <div id="shG"></div>
+  <button class="close" id="shX">Zurück zur Karte</button>
 </div>
 
 <div class="ov" id="set">
@@ -214,7 +226,18 @@ const DINO={
   f:['Sein Schädel war so lang wie eine Badewanne, und seine Zähne waren groß wie Bananen.','Die Wirbelsäule hielt er waagerecht, wie eine Wippe – vorne der Kopf, hinten der Schwanz.','Im Brustkorb saß eine riesige Lunge, die ähnlich wie bei Vögeln arbeitete.','Seine Ärmchen waren kaum länger als deine – aber sehr kräftig.','Auf zwei starken Hinterbeinen trug er so viel Gewicht wie ein bis zwei Elefanten.','Mit dem schweren Schwanz hielt er das Gleichgewicht.']},
  C:{n:'Triceratops',e:'🦕',age:'68–66',size:'8 bis 9 m lang',b:['Schädel','Wirbelsäule','Brustkorb','Vorderbeine','Hinterbeine','Schwanz'],pc:[[70,-74,38],[2,-75,46],[2,-54,32],[31,-30,36],[-30,-32,38],[-62,-58,32]],
   f:['Triceratops heißt „Dreihorngesicht“. Die zwei großen Hörner wurden fast einen Meter lang.','Seine Wirbelsäule trug einen Körper, der so schwer war wie ein Lastwagen.','In den breiten Brustkorb und Bauch passten riesige Mengen Pflanzen.','Die Vorderbeine mussten den schweren Kopf tragen.','Die Hinterbeine waren länger als die vorderen.','Sein Schwanz war kurz und kräftig.']}};
-const DSP={};for(const k in DINO)DSP[k]={id:'dino'+k,name:DINO[k].n,grp:'D',dino:k,rar:2,period:'Kreide',age:DINO[k].age,size:DINO[k].size,bone:0,art:{}};
+Object.assign(DINO,{
+ S:{n:'Stegosaurus',e:'🦕',p:'Jura',age:'155–145',size:'bis 9 m lang',b:['Schädel','Wirbelsäule','Rückenplatten','Vorderbeine','Hinterbeine','Stachelschwanz'],pc:[[76,-45,22],[10,-64,46],[2,-99,42],[36,-26,32],[-27,-34,38],[-72,-62,36]],
+  f:['Sein Kopf war winzig: Das Gehirn war nur ungefähr so groß wie eine Pflaume.','Sein Rücken war hoch gebogen wie eine Brücke, der Kopf hing nah am Boden.','Auf dem Rücken trug er zwei Reihen großer Knochenplatten. Vielleicht gab er damit an oder regelte seine Wärme.','Die Vorderbeine waren viel kürzer als die Hinterbeine.','Auf den langen Hinterbeinen lag das meiste Gewicht.','Vier lange Stacheln am Schwanz waren seine Waffe gegen Raubsaurier.']},
+ B:{n:'Brachiosaurus',e:'🦕',p:'Jura',age:'154–150',size:'über 20 m lang',b:['Schädel','Hals','Rumpf','Vorderbeine','Hinterbeine','Schwanz'],pc:[[77,-123,20],[44,-97,34],[-6,-52,36],[28,-34,40],[-27,-26,32],[-72,-36,42]],
+  f:['Mit seinen löffelförmigen Zähnen rupfte er Blätter ab, ohne sie zu kauen.','Mit dem langen Hals kam er an Blätter, so hoch wie ein dreistöckiges Haus.','In seinen Wirbeln waren Hohlräume mit Luft, sonst wäre er viel zu schwer gewesen.','Brachiosaurus heißt „Armechse“: Seine Vorderbeine waren länger als die Hinterbeine.','Seine Beine standen gerade wie Säulen unter dem Körper, ähnlich wie beim Elefanten.','Sein Schwanz war für einen Langhalssaurier ziemlich kurz.']},
+ V:{n:'Velociraptor',e:'🦖',p:'Kreide',age:'75–71',size:'2 m lang, so hoch wie ein Truthahn',b:['Schädel','Wirbelsäule','Brustkorb','Arme','Hinterbeine','Schwanz'],pc:[[69,-97,28],[24,-82,32],[13,-56,20],[44,-60,18],[4,-32,40],[-60,-71,48]],
+  f:['Sein Name bedeutet „schneller Räuber“. Im Maul saßen etwa 60 scharfe Zähne.','Er war viel kleiner als im Kino – ungefähr so hoch wie ein Truthahn.','Wie Vögel hatte er ein Gabelbein vor der Brust.','An den Armen saßen Federn! Das verraten kleine Höcker am Knochen.','An jedem Fuß trug er eine Sichelkralle, die er beim Laufen hochklappte.','Sein Schwanz war durch lange Knochenstäbe steif und half ihm beim Lenken.']},
+ P:{n:'Pteranodon',e:'🦅',p:'Kreide',age:'86–84',size:'Flügel bis über 6 m breit',fl:true,b:['Schädel','Rumpf','Flugfinger','Flügelarme','Beine','Schwänzchen'],pc:[[66,-83,40],[8,-62,24],[-68,-92,46],[-12,-93,30],[-38,-42,18],[-42,-65,14]],
+  f:['Pteranodon heißt „Flügel ohne Zahn“: Sein langer Schnabel war zahnlos.','Er war kein Dinosaurier, sondern ein Flugsaurier – ein Verwandter der Dinos.','Ein einziger, riesig langer Finger spannte an jedem Arm die Flughaut auf!','Seine Knochen waren hohl und dünn, damit er leicht genug zum Fliegen war.','Am Boden lief er auf allen Vieren, die Flügel zusammengefaltet.','Sein Schwanz war nur ein kurzer Stummel.']}});
+// So kaempfen sie: Schaden, Pause, Tempo, Umkreis (0 = nur ein Gegner), Groesse
+const ATK={T:{n:2,cd:3.5,v:9,r:0,t:'HAPPS!',s:85,g:1},C:{n:1,cd:4,v:9,r:2.6,t:'RUMMS!',s:120,g:1},S:{n:1,cd:3.6,v:7,r:3,t:'KLATSCH!',s:110,g:1},B:{n:2,cd:5.5,v:5.5,r:3.4,t:'STAMPF!',s:60,g:1.3},V:{n:1,cd:1.9,v:14,r:0,t:'SCHNAPP!',s:220,g:.7},P:{n:1,cd:2.4,v:15,r:0,t:'STURZFLUG!',s:300,g:1}};
+const DSP={};for(const k in DINO)DSP[k]={id:'dino'+k,name:DINO[k].n,grp:'D',dino:k,rar:2,period:DINO[k].p||'Kreide',age:DINO[k].age,size:DINO[k].size,bone:0,art:{}};
 const dOf=k=>S.dino[k]||{b:[0,0,0,0,0,0],done:false},dHave=k=>dOf(k).b.filter(x=>x>0).length,dLvl=k=>1+Math.min(9,Math.floor(Math.max(0,dOf(k).b.reduce((a,x)=>a+x,0)-6)/3));
 const allyK=()=>S.ally&&DINO[S.ally]&&dOf(S.ally).done?S.ally:null;
 const BYID=Object.fromEntries(SPECIES.map(s=>[s.id,s]));
@@ -224,7 +247,7 @@ const WSUM=SPECIES.reduce((a,s)=>a+s.wt,0);
 
 // ---------- Spielstand ----------
 const KEY='fossilienjaeger1';
-let S={gtot:null,king:0,kingG:null,dino:{},ally:null,fr:[],m3:true,swing:false,zones:[],spec:{},digs:0,bonusG:null,dayG:null,fam:null,xp:0,gang:{},cam:false,found:{},caught:{},home:null,radius:500,test:false,testPos:null};
+let S={raidN:0,raid:null,raids:0,coin:0,weap:{},item:{},gtot:null,king:0,kingG:null,dino:{},ally:null,fr:[],m3:true,swing:false,zones:[],spec:{},digs:0,bonusG:null,dayG:null,fam:null,xp:0,gang:{},cam:false,found:{},caught:{},home:null,radius:500,test:false,testPos:null};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 for(const k in S.caught)if(S.caught[k]<Date.now())delete S.caught[k];
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -291,9 +314,36 @@ function drawTrilobite(c,H,a){
 }
 // Skelett aus sechs Teilen, Blick nach rechts, Boden bei y=0; o.has = sichtbare Teile, o.w = Laufbewegung, o.col = Farbe
 function drawDino(c,k,o){
-  o=o||{};const w=Math.sin(o.w||0),on=i=>!o.has||o.has[i],L=[],F1=[],j=o.jaw||0;
+  o=o||{};const w=Math.sin(o.w||0),on=i=>!o.has||o.has[i],L=[],F1=[],j=o.jaw||0;let E=[74,-65,3.5];
   const l=(i,p,q)=>{if(on(i))L.push([p,q])},f=(i,p)=>{if(on(i))F1.push(p)};
-  if(k==='T'){
+  if(k==='S'){
+    l(5,[[-36,-72],[-62,-62],[-98,-50]],7);l(5,[[-76,-57],[-84,-77]],4);l(5,[[-90,-53],[-101,-71]],4);
+    l(4,[[-30,-66],[-19-w*5,-38],[-31-w*9,-18],[-27-w*13,-2],[-18-w*13,-2]],8);l(4,[[-30,-66],[-19+w*5,-38],[-31+w*9,-18],[-27+w*13,-2],[-18+w*13,-2]],10);
+    l(3,[[34,-52],[38+w*5,-28],[33+w*8,-2],[42+w*8,-2]],7);l(3,[[34,-52],[38-w*5,-28],[33-w*8,-2],[42-w*8,-2]],8);
+    for(const[x,y]of[[-38,-76],[-20,-87],[0,-88],[19,-80],[35,-66]])f(2,[[x-7,y],[x-9,y-15],[x,y-28],[x+9,y-13],[x+6,y]]);
+    l(1,[[-38,-71],[-16,-83],[10,-81],[38,-60],[60,-45]],9);for(const x of[-24,-10,4,18])l(1,[[x,-78],[x+8,-56],[x+1,-36]],4.5);
+    f(0,[[57,-46],[67,-54],[88,-46],[97,-39],[94,-34],[66,-36]]);E=[74,-46,2.8];
+  }else if(k==='B'){
+    l(5,[[-34,-58],[-60,-48],[-84,-28],[-106,-10]],7);l(5,[[-56,-49],[-59,-40]],3.5);l(5,[[-74,-37],[-79,-29]],3);
+    l(4,[[-32,-54],[-23-w*4,-32],[-30-w*7,-14],[-26-w*10,-2],[-16-w*10,-2]],8);l(4,[[-32,-54],[-23+w*4,-32],[-30+w*7,-14],[-26+w*10,-2],[-16+w*10,-2]],10);
+    l(3,[[24,-68],[29+w*4,-36],[25+w*8,-2],[34+w*8,-2]],8);l(3,[[24,-68],[29-w*4,-36],[25-w*8,-2],[34-w*8,-2]],10);
+    l(2,[[-35,-58],[-8,-71],[22,-75]],10);for(const x of[-24,-13,-2,9])l(2,[[x,-65],[x+8,-46],[x+1,-29]],4.5);l(2,[[-22,-29],[12,-31]],4);
+    l(1,[[24,-76],[40,-87],[54,-104],[64,-120]],8);for(const[x,y]of[[34,-84],[44,-93],[53,-104]])l(1,[[x,y],[x-7,y-7]],3.5);
+    f(0,[[58,-121],[67,-133],[79,-130],[95,-120],[93,-114],[66,-113]]);E=[72,-124,2.8];
+  }else if(k==='V'){
+    l(5,[[-8,-66],[-50,-70],[-106,-75]],5);l(5,[[-30,-68],[-31,-61]],3);l(5,[[-55,-70],[-56,-64]],3);
+    l(4,[[-4,-64],[15-w*8,-44],[-6-w*14,-24],[4-w*20,-2],[19-w*20,-2]],5);l(4,[[-4,-64],[15+w*8,-44],[-6+w*14,-24],[4+w*20,-2],[19+w*20,-2]],6);l(4,[[4+w*20,-3],[9+w*20,-13],[15+w*20,-11]],3);
+    l(1,[[-8,-66],[16,-71],[34,-83],[46,-97]],6);for(const[x,y]of[[2,-69],[14,-71],[25,-77]])l(1,[[x,y],[x-3,y-7]],3);
+    for(const x of[3,12,21])l(2,[[x,-69],[x+6,-58],[x+1,-45]],3.5);l(2,[[4,-45],[24,-48]],3);
+    l(3,[[28,-70],[38,-55],[52,-63]],4);l(3,[[52,-63],[59,-58]],2.5);l(3,[[52,-63],[59,-65]],2.5);
+    f(0,[[42,-101],[53,-109],[72,-105],[94,-97],[94,-92],[48,-93]]);f(0,[[48,-91],[64,-90+j*5],[91,-89+j*12],[89,-84+j*12],[60,-84+j*6]]);E=[59,-102,3];
+  }else if(k==='P'){
+    const u=w*9;l(2,[[-12,-110+u],[-50,-106+u*1.6],[-88,-70+u*2.4]],4);l(3,[[14,-64],[8,-89+u*.5],[-12,-110+u]],5);
+    l(5,[[-24,-61],[-50,-66]],4);l(4,[[-20,-58],[-36,-50],[-54,-49]],4);l(4,[[-20,-56],[-32,-40],[-50,-34]],4.5);
+    l(1,[[-24,-59],[-2,-66],[18,-64],[32,-72],[42,-82]],7);for(const x of[-10,0,10])l(1,[[x,-64],[x+5,-55],[x,-47]],3.5);
+    l(2,[[-34,-106+u],[-70,-98+u*1.6],[-108,-62+u*2.4]],5);l(3,[[4,-64],[-9,-87+u*.5],[-34,-106+u]],6);
+    f(0,[[46,-91],[12,-113],[52,-86]]);f(0,[[38,-86],[48,-93],[107,-77],[50,-79]]);f(0,[[44,-78],[60,-77+j*4],[102,-74+j*10],[52,-73+j*5]]);E=[51,-86,3];
+  }else if(k==='T'){E=[70,-119,4];
     l(5,[[-8,-76],[-36,-79],[-66,-73],[-100,-58]],7);l(5,[[-24,-78],[-25,-68]],4);l(5,[[-42,-79],[-43,-69]],4);l(5,[[-60,-75],[-62,-67]],3);
     l(4,[[0,-74],[14-w*9,-46],[-5-w*14,-24],[4-w*20,-3+Math.max(0,w)*5-5*Math.max(0,w)],[20-w*20,-2]],8);l(4,[[0,-74],[14+w*9,-46],[-5+w*14,-24],[4+w*20,-3],[20+w*20,-2]],9);
     l(1,[[-6,-76],[18,-84],[40,-94],[55,-108]],9);for(const[x,y]of[[2,-80],[14,-85],[26,-90],[38,-96]])l(1,[[x,y],[x-3,y-9]],4);
@@ -311,9 +361,9 @@ function drawDino(c,k,o){
   const path=p=>{c.beginPath();p.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]))};c.lineCap=c.lineJoin='round';
   c.strokeStyle=o.sil||'#4a3621';for(const[p,q]of L){path(p);c.lineWidth=q+4;c.stroke()}for(const p of F1){path(p);c.closePath();c.lineWidth=5;c.stroke()}
   c.strokeStyle=c.fillStyle=o.sil||o.col||'#f3e6c4';for(const[p,q]of L){path(p);c.lineWidth=q;c.stroke()}for(const p of F1){path(p);c.closePath();c.fill()}
-  if(on(0)&&!o.sil){c.fillStyle='#3b2a1a';c.beginPath();k==='T'?c.arc(70,-119,4,0,7):c.arc(74,-65,3.5,0,7);c.fill();
+  if(on(0)&&!o.sil){c.fillStyle='#3b2a1a';c.beginPath();c.arc(E[0],E[1],E[2],0,7);c.fill();
     if(k==='T'){c.beginPath();c.ellipse(86,-117,5,3,.3,0,7);c.fill();c.fillStyle='#fff';c.strokeStyle='#4a3621';c.lineWidth=1;for(let x=72;x<102;x+=7){c.beginPath();c.moveTo(x-3,-109);c.lineTo(x,-101);c.lineTo(x+3,-109);c.fill();c.stroke()}}
-    else{c.beginPath();c.arc(52,-78,3,0,7);c.fill()}}
+    else if(k==='C'){c.beginPath();c.arc(52,-78,3,0,7);c.fill()}}
 }
 function drawBone(c,sp,R){const p=DINO[sp.dino].pc[sp.bone],k=R/p[2],h=[0,0,0,0,0,0];h[sp.bone]=1;c.save();c.scale(k,k);c.translate(-p[0],-p[1]);drawDino(c,sp.dino,{has:h,col:'#d9c49a'});c.restore()}
 function drawFossil(c,sp,R){if(sp.grp==='D')return drawBone(c,sp,R);(sp.grp==='A'?drawAmmonite:drawTrilobite)(c,R,sp.art)}
@@ -337,6 +387,8 @@ function unproj(x,y,z){const n=256*2**z;return{lon:x/n*360-180,lat:Math.atan(Mat
 // Fest freigegebene Zusatzgebiete (gelten neben dem Gebiet um den Startpunkt)
 const ZONES=[{name:'Neuenstein',lat:49.2047,lon:9.5797,r:2000}];
 function inArea(p){if(!S.radius||!S.home)return true;if(dist(S.home,p)<=S.radius)return true;return ZONES.concat(S.zones||[]).some(z=>dist(z,p)<=z.r)}
+const HOMER=60,reach=s=>s.raid?HOMER:CATCH,RAIDAT=10; // am Startpunkt grosszuegiger, weil GPS im Haus ungenau ist
+const homeD=()=>pos&&S.home?dist(pos,S.home):1e9;
 const DLAT=.0009,DLON=.0014,SLOT=30*60000,CATCH=35;
 function hash(s){let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0}
 function rng(seed){return()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -345,10 +397,11 @@ let frN=-1,frC=new Map();
 function friends(){if(frN!==(S.fr||[]).length){frC=new Map();for(const f of S.fr||[]){const k=Math.floor(f[1]/DLON)+'_'+Math.floor(f[0]/DLAT);if(!frC.has(k))frC.set(k,f)}frN=(S.fr||[]).length}return frC}
 function cellAt(ix,iy){const c={lat:(iy+.5)*DLAT,lon:(ix+.5)*DLON},k=ix+'_'+iy,o=OM.find(o=>dist(o,c)<=o.r+300),e=o&&o.cells.get(k);return{map:!!o,b:e?e.b:0,p:e?e.p:[],fr:friends().get(k)}}
 function gridSpawns(p,now){
+  if(S.raid)return[]; // waehrend des Angriffs auf den Startpunkt gibt es nirgends etwas auszugraben
   const out=[],cx=Math.floor(p.lon/DLON),cy=Math.floor(p.lat/DLAT);
   for(let dx=-5;dx<=5;dx++)for(let dy=-5;dy<=5;dy++){
     const ix=cx+dx,iy=cy+dy,off=hash(ix+','+iy)%SLOT,slot=Math.floor((now+off)/SLOT),id=ix+'_'+iy+'_'+slot,until=(slot+1)*SLOT-off,e=cellAt(ix,iy);
-    const town=e.b>=3,q=!e.map?[.5,.06,.05]:e.fr?[1,.12,.3]:town?[.8,.07,.09]:e.b?[.35,.03,.03]:[.08,.01,.01];
+    const town=e.b>=3,q=!e.map?[.5,.06,.08]:e.fr?[1,.12,.4]:town?[.8,.07,.16]:e.b?[.35,.03,.05]:[.08,.01,.01];
     const at=r=>{ // im Ort neben Strassen und Wegen, bei Bekannten am naechsten Weg zum Haus
       const a=r(),b=r();if(e.fr&&e.p.length){const f={lat:e.fr[0],lon:e.fr[1]};const l=e.p.map(w=>({lat:w[0],lon:w[1]})).sort((x,y)=>dist(x,f)-dist(y,f));return l[Math.floor(a*Math.min(4,l.length))]}
       if(e.fr)return{lat:e.fr[0],lon:e.fr[1]};if(e.b&&e.p.length){const w=e.p[Math.floor(a*e.p.length)];return{lat:w[0],lon:w[1]}}
@@ -356,7 +409,7 @@ function gridSpawns(p,now){
     const put=(i,g,o)=>{if(!S.caught[i]&&inArea(g))out.push({id:i,lat:g.lat,lon:g.lon,until,...o})};
     const pick=(r,min)=>{const l=SPECIES.filter(x=>x.rar>=min);let w=r()*l.reduce((a,x)=>a+x.wt,0);for(const x of l){w-=x.wt;if(w<=0)return x}return l[0]};
     const rq=rng(hash('q'+id));if(rq()<q[1]){const g=at(rq);put('q'+id,g,{spec:rq()<.4?'U':'R'})} // Einhorn / Regenbogen (nur mit Quiz)
-    const rd=rng(hash('d'+id));if(rd()<q[2]){const g=at(rd),k=rd()<.5?'T':'C';put('d'+id,g,{dino:k,sp:DSP[k]})} // Dino-Knochen
+    const rd=rng(hash('d'+id));if(rd()<q[2]){const g=at(rd),kk=Object.keys(DINO),k=kk[Math.floor(rd()*kk.length)];put('d'+id,g,{dino:k,sp:DSP[k]})} // Dino-Knochen
     const rs=rng(hash('s'+id));if(rs()<(town?.05:.015))put('s'+id,at(rs),{gang:1,solo:true}); // einzeln umherstreifendes Bandenmitglied
     const r=rng(hash(id));if(r()<=q[0]){const g=at(r);put(id,g,{sp:pick(r,0)})}
     if(e.fr){const rf=rng(hash('f'+id)),g=at(rf);put('f'+id,g,{sp:pick(rf,1)})} // bei Bekannten zusaetzlich etwas Selteneres
@@ -365,6 +418,8 @@ function gridSpawns(p,now){
 }
 function spawnsNear(p,now){
   const out=gridSpawns(p,now);
+  if(S.raid&&S.home)out.push({id:S.raid.id,lat:S.home.lat,lon:S.home.lon,gang:Math.min(7,5+Math.floor((S.raids||0)/2)),raid:true,until:now+864e5});
+  if(S.raid)return out;
   if(S.kingG&&!S.caught[S.kingG.id]&&S.kingG.until>now)out.push({...S.kingG,gang:1,boss:true,king:true}); // Trilo-Koenig nach je zehn Bandensiegen
   if(S.bonusG&&!S.caught[S.bonusG.id]&&S.bonusG.until>now)out.push({...S.bonusG,gang:3}); // Bande nach drei Funden
   if(S.bossG&&!S.caught[S.bossG.id]&&S.bossG.until>now)out.push({...S.bossG,gang:1,boss:true}); // Endgegner nach drei Bandenkaempfen
@@ -415,6 +470,7 @@ function draw(now){
     if(t.ok)ctx.drawImage(t,px,py,ts+.5,ts+.5);else{ctx.strokeStyle='rgba(0,0,0,.08)';ctx.lineWidth=1;ctx.strokeRect(px,py,ts,ts)}
   }
   if(S.home&&S.radius)for(const z of[{lat:S.home.lat,lon:S.home.lon,r:S.radius},...ZONES,...(S.zones||[])]){if(dist(z,cp)>z.r+(W+H)*3*view.mpp)continue;gCirc(z.lat,z.lon,z.r);ctx.setLineDash([12,10]);ctx.strokeStyle='rgba(181,101,29,.9)';ctx.lineWidth=4;ctx.stroke();ctx.setLineDash([])}
+  if(S.home&&!S.raid){const h=toScr(S.home.lat,S.home.lon);if(h[2]>.3){ctx.save();ctx.translate(h[0],h[1]);const k=view.d3?Math.max(.6,Math.min(1.15,h[2])):1;ctx.scale(k,k);ctx.beginPath();ctx.roundRect(-20,-20,40,40,12);ctx.fillStyle='#fef3c7';ctx.fill();ctx.lineWidth=4;ctx.strokeStyle='#d97706';ctx.stroke();ctx.font='22px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('🛒',0,1);ctx.restore()}}
   let px=-999,py=-999;if(pos)[px,py]=toScr(pos.lat,pos.lon);
   if(pos)gCirc(pos.lat,pos.lon,CATCH);else ctx.beginPath();ctx.fillStyle='rgba(232,163,28,.16)';ctx.fill();ctx.strokeStyle='rgba(232,163,28,.8)';ctx.lineWidth=2;ctx.stroke();
   const ms=spawns.map(s=>({s,m:mark(s,now)})).filter(o=>o.m.q>.3&&o.m.x>-40&&o.m.x<W+40&&o.m.y>-40&&o.m.y<H+60).sort((a,b)=>a.m.g-b.m.g);
@@ -428,8 +484,9 @@ function draw(now){
     if(s.spec){disc(25,'#fff','#ec4899',4);ctx.translate(0,2);drawSpec(ctx,s.spec,19)}
     else if(s.king){disc(27,'#7c3aed','#facc15',5);drawTrilo(ctx,0,21,38,now/1000,'#ffd76a',0);emo('👑',20,-25)}
     else if(s.boss){disc(25,'#b91c1c','#fff',4);ctx.drawImage(thumb(BYID.isotelus,64),-19,-19,38,38);emo('👑',18,-28)}
+    else if(s.raid){disc(29+Math.sin(now/150)*2,'#dc2626','#fde047',5);emo('🏠',26,2);drawTrilo(ctx,-22,30,28,now/1000,'#ffd6e8',0);drawTrilo(ctx,22,30,28,now/1000+1,'#ffc078',0)}
     else if(s.gang){disc(25,'#ff5fa2','#fff',4);drawTrilo(ctx,0,19,36,now/1000,'#ffd6e8',0)}
-    else if(s.dino){disc(24,'#fff7e0','#8b5a2b',5);emo(s.dino==='T'?'🦖':'🦕',25,2)}
+    else if(s.dino){disc(24,'#fff7e0','#8b5a2b',5);emo('🦴',25,2)}
     else{disc(23,'#fff',RAR[s.sp.rar].c,5);ctx.drawImage(thumb(s.sp.grp==='A'?BYID.dactylioceras:BYID.calymene,64,'#4a3a2c'),-16,-16,32,32)}
     ctx.restore();
   }
@@ -457,13 +514,14 @@ function tick(){
   omLoad();
   spawns=spawnsNear(pos,Date.now());
   if(pan){const have=new Set(spawns.map(s=>s.id));for(const s of gridSpawns(pan,Date.now()))if(!have.has(s.id))spawns.push(s)}
-  let best=null,bd=1e9;const nowIn=new Set();
-  for(const s of spawns){s.d=dist(pos,s);if(s.d<bd){bd=s.d;best=s}if(s.d<=CATCH)nowIn.add(s.id)}
+  let best=null,bd=1e9,rd=null;const nowIn=new Set();
+  for(const s of spawns){s.d=dist(pos,s);if(s.d<bd){bd=s.d;best=s}if(s.d<=reach(s))nowIn.add(s.id);if(s.raid){rd=s}}
+  if(rd){best=rd;bd=rd.d}
   for(const id of nowIn)if(!inRange.has(id)){{const e=spawns.find(x=>x.id===id);toast(e&&!e.sp||e&&e.dino?nm(e)+' in Reichweite! Tippe darauf.':'Fossil in Reichweite! Tippe darauf.')};try{navigator.vibrate&&navigator.vibrate([150,80,150])}catch(e){}snd(880,.15,'sine',.12);break}
   inRange=nowIn;
   const out=!inArea(pos);
   if(best){$('arrow').style.visibility='visible';$('arrow').style.transform='rotate('+(bearing(pos,best)+(view.d3?brg:0))+'rad)';
-    $('nearT').textContent=bd<=CATCH?nm(best)+' '+Math.round(bd)+' m – antippen!'+(best.gang&&!best.boss?(bd<15?' Hammer zählt doppelt!':' Unter 15 m: Hammer ×2'):''):(best.spec||best.gang||best.dino?nm(best):'Nächstes Fossil')+': '+Math.round(bd/5)*5+' m'}
+    $('nearT').textContent=best.raid?(bd<=HOMER?'🏠 Sie sind da! Tippe auf die Bande und verteidige dein Zuhause!':'🏠 Dein Zuhause wird angegriffen! Noch '+Math.round(bd/5)*5+' m'):bd<=CATCH?nm(best)+' '+Math.round(bd)+' m – antippen!'+(best.gang&&!best.boss?(bd<15?' Hammer zählt doppelt!':' Unter 15 m: Hammer ×2'):''):(best.spec||best.gang||best.dino?nm(best):'Nächstes Fossil')+': '+Math.round(bd/5)*5+' m'}
   else{$('arrow').style.visibility='hidden';$('nearT').textContent=out?'Du bist außerhalb des Spielgebiets – geh zurück!':'Hier ist gerade nichts – lauf ein Stück weiter!'}
   $('gps').textContent=(FK&&S.fam.role!=='E'?(!navigator.onLine?'📴 ohne Netz · ':famOk?'👪 Eltern sehen dich · ':famOk===false?'⚠️ Eltern nicht erreichbar · ':''):'')+(S.test?'🧪 Testmodus':acc>40?'📡 GPS ungenau (±'+Math.round(acc)+' m)':'📡 GPS ok');
 }
@@ -485,7 +543,8 @@ cv.addEventListener('pointerup',e=>{
   if(!dn||!pos||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>12)return;
   let hit=null,hd=34;
   for(const s of spawns){const m=mark(s,performance.now()),d=Math.hypot(m.x-e.clientX,m.y-e.clientY);if(m.q>.3&&d<hd){hd=d;hit=s}}
-  if(hit){const d=dist(pos,hit);if(d<=CATCH)(hit.spec?openQuiz(hit):hit.gang?openFight(hit,d):openDig(hit));else toast('Noch '+Math.round(d-CATCH+1)+' m – geh näher ran!')}
+  if(hit){const d=dist(pos,hit);if(d<=reach(hit))(hit.spec?openQuiz(hit):hit.gang?openFight(hit,d):openDig(hit));else toast('Noch '+Math.round(d-reach(hit)+1)+' m – geh näher ran!')}
+  else if(S.home&&!S.raid&&homeD()<=HOMER&&(h=>h[2]>.3&&Math.hypot(h[0]-e.clientX,h[1]-e.clientY)<28)(toScr(S.home.lat,S.home.lon)))openShop();
   else if(S.test)target=fromScr(e.clientX,Math.max(H*.12,e.clientY));
 });
 $('zi').onclick=()=>setZoom(Math.round(zf)+1);$('zo').onclick=()=>setZoom(Math.round(zf)-1);
@@ -664,7 +723,7 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().ca
 
 // ---------- Ton / Hinweise ----------
 let AC;function snd(f,d,type,v){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type||'square';o.frequency.value=f;g.gain.value=v||.05;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
-let toastT;function toast(t){const el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>el.style.opacity=0,2600)}
+let toastT;function toast(t,ms){const el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>el.style.opacity=0,ms||2600)}
 function show(id,on){$(id).classList.toggle('on',on!==false)}
 
 // ---------- Ausgraben ----------
@@ -711,6 +770,9 @@ function finishDig(st){
   S.digs=(S.digs||0)+1;
   if(S.digs>=3&&pos){S.digs=0;const b=Math.random()*6.28;S.bonusG={id:'gb'+Date.now(),lat:pos.lat+Math.cos(b)*20/111320,lon:pos.lon+Math.sin(b)*20/(111320*Math.cos(rad(pos.lat))),until:Date.now()+30*60000};
     setTimeout(()=>toast('💥 Die Trilo-Bande greift an!'),2500)}
+  if(!S.raid){S.raidN=(S.raidN||0)+1;const k=RAIDAT-S.raidN;
+    if(k<=0){S.raidN=0;S.raid={id:'raid'+Date.now()};setTimeout(()=>{toast('🏠🚨 Die Trilo-Bande hat herausgefunden, wo du wohnst! Lauf nach Hause und verteidige deine Funde!',7000);snd(440,.5,'sawtooth',.15);setTimeout(()=>snd(330,.6,'sawtooth',.15),500)},3500)}
+    else if(k<=3)setTimeout(()=>toast('⚠️ '+raidTxt(k),6000),S.digs===0?5400:1200)}
   save();
   dig=null;show('dig',false);
   [523,659,784,1047].forEach((f,i)=>setTimeout(()=>snd(f,.2,'sine',.12),i*110));
@@ -721,7 +783,7 @@ function finishDig(st){
 function showCard(sp,neu,xp,btn){
   const c=$('cImg').getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,400,400);c.translate(200,200);drawFossil(c,sp,180);
   $('cNew').textContent=neu;$('cName').textContent=sp.grp==='D'?DINO[sp.dino].b[sp.bone]+' vom '+sp.name:sp.name;$('cRar').textContent=RAR[sp.rar].n;$('cRar').style.background=RAR[sp.rar].c;
-  $('cMeta').textContent=(sp.grp==='D'?'Dinosaurier':sp.grp==='A'?'Ammonit':'Trilobit')+' · '+sp.period+' · vor '+sp.age+' Millionen Jahren · '+sp.size;
+  $('cMeta').textContent=(sp.grp==='D'?(DINO[sp.dino].fl?'Flugsaurier':'Dinosaurier'):sp.grp==='A'?'Ammonit':'Trilobit')+' · '+sp.period+' · vor '+sp.age+' Millionen Jahren · '+sp.size;
   $('cFact').textContent=sp.grp==='D'?DINO[sp.dino].f[sp.bone]:sp.fact;$('xpGain').textContent=xp;$('cOk').textContent=btn;show('card');
 }
 let afterCard=null;$('cOk').onclick=()=>{show('card',false);const f=afterCard;afterCard=null;if(f)f()};
@@ -740,7 +802,7 @@ $('asC').addEventListener('pointerdown',e=>{
   DINO[a.k].pc.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(!a.has[i]&&d<bd){bd=d;b=i}});if(b<0)return;
   if(b!==a.o[a.n]){a.bad++;snd(140,.2,'square',.12);toast('Passt nicht – schau genau hin!');return}
   a.has[b]=1;a.n++;snd(500+a.n*90,.15,'sine',.12);asmDraw();
-  if(a.n===6){const k=a.k,xp=a.bad?150:250;S.dino[k].done=true;S.ally=k;S.xp+=xp;save();hud();$('asH').textContent=DINO[k].e+' Fertig! Dein '+DINO[k].n+' kämpft ab jetzt mit dir gegen die Trilo-Bande! +'+xp+' Punkte';$('asX').textContent='Super!';[392,523,659,784].forEach((f,i)=>setTimeout(()=>snd(f,.25,'sine',.13),i*130))}
+  if(a.n===6){const k=a.k,rp=S.dino[k].rep,xp=rp?50:a.bad?150:250;S.dino[k].done=true;S.dino[k].rep=false;S.ally=k;S.xp+=xp;save();hud();$('asH').textContent=DINO[k].e+' Fertig! Dein '+DINO[k].n+' kämpft ab jetzt mit dir gegen die Trilo-Bande! +'+xp+' Punkte';$('asX').textContent='Super!';[392,523,659,784].forEach((f,i)=>setTimeout(()=>snd(f,.25,'sine',.13),i*130))}
 });
 $('asX').onclick=()=>{asm=null;$('asX').textContent='Später';show('asm',false)};
 
@@ -761,15 +823,17 @@ function drawTrilo(c,x,y,h,t,col,q,spin){ // Figur nach der Kinderzeichnung: run
 }
 const gLvl=()=>Math.floor((S.gtot||0)/2); // Bandenstufe: steigt nach je zwei ganz besiegten Banden
 function openFight(s,d){
-  const n=s.boss?0:s.gang,ham=d<15,lv=gLvl(),hp=s.solo?Math.min(70,14+5*lv):Math.min(25,5+2*lv);
-  F={s,ham,near:ham,byH:0,byC:0,lv,sp:Math.min(1.6,1+.05*lv),solo:!!s.solo,thr:4,t:0,left:s.solo?60:Math.min(100,60+5*lv),yaw:0,yawT:0,pitch:ham?-.3:0,pitchT:ham?-.3:0,h0:null,gyro:false,cam:false,tr:[],bar:[],parts:[],crat:[],ball:null,
+  const n=s.boss?0:s.gang,ham=d<15,lv=gLvl(),hp=s.raid?Math.min(42,12+3*lv):s.solo?Math.min(70,14+5*lv):Math.min(25,5+2*lv);
+  F={s,ham,near:ham&&!s.raid,raid:!!s.raid,house:100,fence:false,slow:0,byH:0,byC:0,lv,sp:Math.min(1.7,(s.raid?1.2:1)+.05*lv),solo:!!s.solo,thr:4,t:0,left:s.raid?90:s.solo?60:Math.min(100,60+5*lv),yaw:0,yawT:0,pitch:ham?-.3:0,pitchT:ham?-.3:0,h0:null,gyro:false,cam:false,tr:[],bar:[],parts:[],crat:[],ball:null,
      charge:-1,swing:0,cool:0,shake:0,recoil:0,got:[],done:false,broken:false,combo:0,comboT:0,pd:null,mv:0,last:performance.now()};
   for(let i=0;i<n;i++)F.tr.push({i:(hash(s.id)+i)%4,a:-i*(ham?.45:.11),r:ham?2.4:7.5,w:ham?.6:.22,dir:1,hp,max:hp,fl:0,big:s.solo?1.45:1,ph:i*1.7,q:0,st:0,tm:0,vy:0,y:0,x:0,z:9,spin:0});
   F.mud=[];F.splat=[];F.hist=[];F.txt=[];F.byD=0;
   if(s.boss){const bh=s.king?Math.min(200,80+30*(S.king||0)):Math.min(60,30+6*(S.boss||0));F.left=s.king?130:90;F.boss={king:!!s.king,wave:0,hp:bh,max:bh,a:0,r:ham?3.2:8,w:ham?.45:.18,dir:1,st:0,tm:0,next:5,sink:0,flash:0,throwT:3,die:0,x:0,z:ham?3.2:8}}
   F.W=180;F.H=Math.round(180*innerHeight/innerWidth);F.k=Math.min(2,window.devicePixelRatio||1)*innerWidth/180;fcv.width=Math.round(F.W*F.k);fcv.height=Math.round(F.H*F.k);F.f=170;
   show('fight');addEventListener('deviceorientation',onOri);setWeapon(ham,true);
-  {const k=allyK();if(k)F.ally={k,l:dLvl(k),x:2,z:3,cd:2,ph:0,st:0,t:0,tg:null,dir:1}}
+  if(F.raid&&S.item.zaun>0){S.item.zaun--;F.fence=true;save();setTimeout(()=>toast('🧱 Dein Schutzzaun steht!'),2700)}
+  stinkTxt();
+  {const k=allyK();if(k)F.ally={k,l:dLvl(k),hp:24+4*dLvl(k),max:24+4*dLvl(k),fl:0,dead:0,x:2,z:3,cd:2,ph:0,st:0,t:0,tg:null,dir:1}}
   if(S.cam)camOn();requestAnimationFrame(floop);
 }
 function setWeapon(ham,first){ // Waffenwechsel: Hammer holt die Gegner heran, Kanone haelt sie auf Abstand
@@ -779,7 +843,7 @@ function setWeapon(ham,first){ // Waffenwechsel: Hammer holt die Gegner heran, K
   if(!F.gyro)F.pitchT=ham?-.3:0;
   if(!ham&&!F.armed){F.armed=true;for(let i=0;i<3;i++){const a=(i-1)*.7+.2,r=6.5+i*1.2;F.bar.push({x:Math.sin(a)*r,z:Math.cos(a)*r,on:true,fuse:-1})}}
   removeEventListener('devicemotion',onMotion);if(ham&&S.swing)addEventListener('devicemotion',onMotion);
-  $('fWeap').textContent=(ham?'🔨 Hammer':'💣 Kanone')+' ⇄';
+  {const w=wBest(ham?'h':'c');$('fWeap').textContent=w.e+' '+w.n+' ⇄'}
   toast(ham?(S.swing?'Schwing das Handy wie einen Hammer – gut festhalten!':'Tippen = Zuhauen!')+(F.near&&!F.boss?' Doppelte Punkte aus der Nähe!':''):'Halten = Aufladen, Loslassen = Feuer!');
 }
 $('fWeap').onclick=()=>{if(F&&!F.done)setWeapon(!F.ham)};
@@ -807,21 +871,30 @@ function dmgM(m,n,st){ // Treffer: Lebenspunkte abziehen, erst bei null ist er b
   m.fl=.25;m.r+=.5;if(!F.broken){F.broken=true;for(const o of F.tr)o.dir=Math.random()<.5?-1:1}else if(Math.random()<.5)m.dir*=-1;
   const p=prj(m.x,1,m.z);puff(p,7,DUST,1);if(p)F.txt.push({x:p.x,y:p.y-8,t:'−'+n,l:.8});return false;
 }
+function allyHurt(n,own){ // nur gegen Koenig und Rex: der Dino kann zerbrechen, eigene Treffer schaden ihm am meisten
+  const A=F.ally;if(!A||A.dead||!F.boss||F.boss.hp<=0||F.done)return;A.hp-=n;A.fl=.3;const p=prj(A.x,1,A.z);puff(p,10,DUST,1.2);if(p)F.txt.push({x:p.x,y:p.y-14,t:'🦴 −'+n,l:1});
+  if(own&&A.hp>0)toast('Vorsicht, du triffst deinen '+DINO[A.k].n+'!');if(A.hp>0)return;
+  if(S.item.leim>0){S.item.leim--;A.hp=Math.round(A.max/2);save();toast('🩹 Knochenleim! Dein '+DINO[A.k].n+' hält wieder.',3500);return}
+  A.dead=1;A.st=0;F.broke=A.k;const d=S.dino[A.k];d.done=false;d.rep=true;const l=[0,1,2,3,4,5].sort(()=>Math.random()-.5).slice(0,2);F.lost=l.map(i=>DINO[A.k].b[i]);for(const i of l)d.b[i]=Math.max(0,d.b[i]-1);if(S.ally===A.k)S.ally=null;save();
+  puff(p,45,['#f3e6c4','#d9c49a','#fff'],2.5);boomTxt('ZERBROCHEN!');snd(90,.5,'sawtooth',.2);
+}
 function allyTick(dt){ // Dino laeuft neben dem Spieler und stuermt alle paar Sekunden auf den naechsten Gegner
-  const A=F.ally;if(!A)return;const B=F.boss,ok=t=>t&&(t===B?B.hp>0&&B.sink<.5:!t.st),go=(x,z,v)=>{const dx=x-A.x,dz=z-A.z,d=Math.hypot(dx,dz),q=Math.min(1,v*dt/(d||1));A.x+=dx*q;A.z+=dz*q;if(d>.15){A.ph+=dt*11;const sx=dx*Math.cos(F.yaw)-dz*Math.sin(F.yaw);if(Math.abs(sx)>.1)A.dir=sx>0?1:-1}return d};
+  const A=F.ally;if(!A||A.dead)return;A.fl=Math.max(0,A.fl-dt);const K=ATK[A.k],B=F.boss,ok=t=>t&&(t===B?B.hp>0&&B.sink<.5:!t.st),go=(x,z,v)=>{const dx=x-A.x,dz=z-A.z,d=Math.hypot(dx,dz),q=Math.min(1,v*dt/(d||1));A.x+=dx*q;A.z+=dz*q;if(d>.15){A.ph+=dt*11;const sx=dx*Math.cos(F.yaw)-dz*Math.sin(F.yaw);if(Math.abs(sx)>.1)A.dir=sx>0?1:-1}return d};
   A.t=Math.max(0,A.t-dt);
   if(A.st===0){const a=F.yaw+(F.ham?.42:.3),r=F.ham?4.2:6;go(Math.sin(a)*r,Math.cos(a)*r,5);A.cd-=dt;
-    if(A.cd<=0&&!F.done){const l=F.tr.filter(ok);if(ok(B))l.push(B);if(l.length){A.tg=l.sort((a,b)=>Math.hypot(a.x-A.x,a.z-A.z)-Math.hypot(b.x-A.x,b.z-A.z))[0];A.st=1;snd(A.k==='T'?85:120,.35,'sawtooth',.14)}else A.cd=.5}}
+    if(A.cd<=0&&!F.done){const l=F.tr.filter(ok);if(ok(B))l.push(B);if(l.length){A.tg=l.sort((a,b)=>Math.hypot(a.x-A.x,a.z-A.z)-Math.hypot(b.x-A.x,b.z-A.z))[0];A.st=1;snd(K.s,.35,'sawtooth',.14)}else A.cd=.5}}
   else if(!ok(A.tg)){A.st=0;A.cd=1}
-  else if(go(A.tg.x,A.tg.z,9)<.8){A.st=0;A.cd=A.k==='T'?3.5:4;A.t=.35;F.shake=.15;const n=(A.k==='T'?2:1)+Math.ceil(A.l/2);let k=0;
-    if(A.k==='T'){if(A.tg===B)bossDmg(n,prj(B.x,1,B.z));else k+=dmgM(A.tg,n,2)}
-    else{for(const m of F.tr)if(!m.st&&Math.hypot(m.x-A.x,m.z-A.z)<2.6)k+=dmgM(m,n,2);if(ok(B)&&Math.hypot(B.x-A.x,B.z-A.z)<3)bossDmg(n,prj(B.x,1,B.z))}
-    F.byD+=k;F.byC-=k;if(k)boomTxt(A.k==='T'?'HAPPS!':'RUMMS!')}
+  else if(go(A.tg.x,A.tg.z,K.v)<.8){A.st=0;A.cd=K.cd;A.t=.35;F.shake=.15;const n=K.n+Math.ceil(A.l/2);let k=0;
+    if(!K.r){if(A.tg===B)bossDmg(n,prj(B.x,1,B.z));else k+=dmgM(A.tg,n,2)}
+    else{for(const m of F.tr)if(!m.st&&Math.hypot(m.x-A.x,m.z-A.z)<K.r)k+=dmgM(m,n,2);if(ok(B)&&Math.hypot(B.x-A.x,B.z-A.z)<K.r+.4)bossDmg(n,prj(B.x,1,B.z))}
+    F.byD+=k;F.byC-=k;if(k)boomTxt(K.t);if(B&&B.hp>0&&Math.hypot(B.x-A.x,B.z-A.z)<3&&Math.random()<.4)allyHurt(B.king?3:2)}
 }
 function strike(){
-  if(F.cool>0)return;F.cool=.4;F.swing=1;let n=0;
-  for(const m of F.tr){if(m.st)continue;const p=prj(m.x,0,m.z);if(p&&p.zc<4.5&&Math.abs(p.x-F.W/2)<F.W*(F.solo?.26:.2)){if(dmgM(m,2,1)){puff(p,14,DUST,1.2);n++}}}
-  if(F.boss&&F.boss.hp>0&&F.boss.sink<.5){const p=prj(F.boss.x,0,F.boss.z);if(p&&p.zc<5.5&&Math.abs(p.x-F.W/2)<F.W*.28)bossDmg(2,p)}
+  if(F.cool>0)return;F.cool=.4;F.swing=1;let n=0;const w=wBest('h');
+  for(const m of F.tr){if(m.st)continue;const p=prj(m.x,0,m.z);if(p&&p.zc<4.5&&Math.abs(p.x-F.W/2)<F.W*((F.solo?.26:.2)+w.w)){if(dmgM(m,w.d,1)){puff(p,14,DUST,1.2);n++}}}
+  if(F.boss&&F.boss.hp>0&&F.boss.sink<.5){const p=prj(F.boss.x,0,F.boss.z);if(p&&p.zc<5.5&&Math.abs(p.x-F.W/2)<F.W*(.28+w.w/2))bossDmg(w.d,p)}
+  if(F.boss&&F.ally&&!F.ally.dead&&(F.ally.st===1||F.ally.t>0)){const p=prj(F.ally.x,0,F.ally.z);if(p&&p.zc<5&&Math.abs(p.x-F.W/2)<F.W*.18)allyHurt(Math.min(12,5+w.d),true)}
+  if(w.id==='h3'){F.zap=.25;snd(900,.12,'sawtooth',.1)}
   F.shake=.2;snd(n?90:140,.18,'square',.15);try{navigator.vibrate&&navigator.vibrate(n?120:30)}catch(e){}announce(n,true);
 }
 function aim(ch){const v=7+ch*9,pt=F.pitch+.35,vy=v*Math.sin(pt),vh=v*Math.cos(pt),t=(vy+Math.sqrt(vy*vy+2*12*1.2))/12;return{v,pt,x:Math.sin(F.yaw)*vh*t,z:Math.cos(F.yaw)*vh*t}}
@@ -829,10 +902,11 @@ function fire(){
   const a=aim(Math.min(1,(F.t-F.charge)/.9));F.charge=-1;if(F.ball)return;
   F.ball={x:0,y:1.2,z:0,vx:Math.sin(F.yaw)*a.v*Math.cos(a.pt),vy:a.v*Math.sin(a.pt),vz:Math.cos(F.yaw)*a.v*Math.cos(a.pt)};F.recoil=1;F.shake=.12;snd(70,.25,'sawtooth',.2);
 }
-function blast(x,z,R){
+function blast(x,z,R,d){
   let n=0;puff(prj(x,0,z),34,FIRE,2.2);F.crat.push({x,z,r:R*.6});
-  for(const m of F.tr)if(!m.st&&Math.hypot(m.x-x,m.z-z)<R){if(dmgM(m,R>2?5:3,2))n++}
-  if(F.boss&&F.boss.hp>0&&F.boss.sink<.5&&Math.hypot(F.boss.x-x,F.boss.z-z)<R+1.2)bossDmg(R>2?5:3,prj(F.boss.x,1,F.boss.z));
+  for(const m of F.tr)if(!m.st&&Math.hypot(m.x-x,m.z-z)<R){if(dmgM(m,d,2))n++}
+  if(F.boss&&F.boss.hp>0&&F.boss.sink<.5&&Math.hypot(F.boss.x-x,F.boss.z-z)<R+1.2)bossDmg(d,prj(F.boss.x,1,F.boss.z));
+  if(F.ally&&Math.hypot(F.ally.x-x,F.ally.z-z)<R+.6)allyHurt(Math.min(12,d*2),true);
   for(const b of F.bar)if(b.on&&b.fuse<0&&Math.hypot(b.x-x,b.z-z)<R+.8)b.fuse=.2;
   F.shake=.4;snd(55,.4,'sawtooth',.25);snd(110,.2,'square',.15);try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}
   F.combo+=n;F.comboT=.45;
@@ -842,18 +916,19 @@ function floop(now){
   const PI=Math.PI,d=((F.yawT-F.yaw+PI)%(2*PI)+2*PI)%(2*PI)-PI;F.yaw+=d*Math.min(1,dt*14);F.pitch+=(F.pitchT-F.pitch)*Math.min(1,dt*14);
   F.cool-=dt;F.swing=Math.max(0,F.swing-dt*4);F.recoil=Math.max(0,F.recoil-dt*4);F.shake=Math.max(0,F.shake-dt);
   if(F.comboT>0){F.comboT-=dt;if(F.comboT<=0){announce(F.combo,false);F.combo=0}}
-  const gdir=Math.sin(F.t*.5)>-.3?1:-1;let alive=0,busy=0;
+  F.slow=Math.max(0,F.slow-dt);F.zap=Math.max(0,(F.zap||0)-dt);const sl=F.slow>0?.3:1,gdir=Math.sin(F.t*.5)>-.3?1:-1;let alive=0,busy=0;
   for(const m of F.tr){
-    if(m.st===0){alive++;m.fl=Math.max(0,m.fl-dt);m.r+=(m.rT-m.r)*Math.min(1,dt*4);m.a+=m.w*(F.broken?1.9*m.dir:gdir)*dt;const rr=m.r+Math.sin(F.t*.9+(F.broken?m.ph:0))*(F.ham?.5:1.5);m.x=Math.sin(m.a)*rr;m.z=Math.cos(m.a)*rr;m.y=Math.abs(Math.sin(F.t*6+m.ph))*.12}
+    if(m.st===0){alive++;m.fl=Math.max(0,m.fl-dt);m.r+=(m.rT-m.r)*Math.min(1,dt*4);m.a+=m.w*(F.broken?1.9*m.dir:gdir)*dt*sl;const rr=m.r+Math.sin(F.t*.9+(F.broken?m.ph:0))*(F.ham?.5:1.5);m.x=Math.sin(m.a)*rr;m.z=Math.cos(m.a)*rr;m.y=Math.abs(Math.sin(F.t*6+m.ph))*.12}
     else if(m.st===1){m.tm+=dt;m.q=Math.min(1,m.tm*8);m.y=0;if(m.tm<1)busy++;else m.st=3}
     else if(m.st===2){m.tm+=dt;m.y+=m.vy*dt;m.vy-=5*dt;m.spin+=dt*14;if(m.tm<1.1)busy++;else m.st=3}
   }
-  if(F.lv>=3&&!F.boss&&!F.done&&(F.thr-=dt)<=0){F.thr=Math.max(2.5,7-F.lv*.4)*(.7+Math.random()*.6);const l=F.tr.filter(m=>!m.st);if(l.length){const m=l[Math.floor(Math.random()*l.length)];F.mud.push({x:m.x,z:m.z,t:0})}} // ab Stufe 3 wirft die Bande Schlamm
+  if(F.raid&&!F.done&&!F.slow){F.house=Math.max(0,F.house-alive*(F.fence?.22:.44)*dt)} // je mehr noch stehen, desto schneller geht das Haus kaputt
+  if((F.lv>=3||F.raid)&&!F.slow&&!F.boss&&!F.done&&(F.thr-=dt)<=0){F.thr=Math.max(2.5,7-F.lv*.4)*(.7+Math.random()*.6);const l=F.tr.filter(m=>!m.st);if(l.length){const m=l[Math.floor(Math.random()*l.length)];F.mud.push({x:m.x,z:m.z,t:0})}} // ab Stufe 3 wirft die Bande Schlamm
   allyTick(dt);
   if(F.boss){const B=F.boss; // Endgegner: laeuft, graebt sich ein, wirft Schlamm
     if(B.hp>0){alive++;B.r+=(B.rT-B.r)*Math.min(1,dt*4);B.tm+=dt;B.flash=Math.max(0,B.flash-dt);
-      if(B.st===0){B.a+=B.w*B.dir*dt;B.sink=Math.max(0,B.sink-dt*2);if(B.tm>B.next){B.st=1;B.tm=0}
-        B.throwT-=dt;if(B.throwT<=0){B.throwT=2.5+Math.random()*2;F.mud.push({x:B.x,z:B.z,t:0})}}
+      if(B.st===0){B.a+=B.w*B.dir*dt*sl;B.sink=Math.max(0,B.sink-dt*2);if(B.tm>B.next){B.st=1;B.tm=0}
+        if(!F.slow)B.throwT-=dt;if(B.throwT<=0){B.throwT=2.5+Math.random()*2;F.mud.push({x:B.x,z:B.z,t:0})}}
       else{B.sink=Math.min(1,B.sink+dt*2);if(B.tm>1.6){B.st=0;B.tm=0;B.next=4+Math.random()*3;B.a+=(Math.random()<.5?-1:1)*(1+Math.random());B.dir=Math.random()<.5?-1:1}}
       B.x=Math.sin(B.a)*B.r;B.z=Math.cos(B.a)*B.r;
       if(B.king&&B.hp<B.max*(B.wave?.33:.66)&&B.wave<2){B.wave++;boomTxt('WACHEN!');const hp=Math.min(20,5+F.lv); // der Koenig ruft Leibwachen
@@ -862,10 +937,10 @@ function floop(now){
   for(let i=F.mud.length-1;i>=0;i--){const m=F.mud[i];m.t+=dt/1.3;if(m.t>=1){F.mud.splice(i,1);F.splat.push({x:20+Math.random()*(F.W-40),y:F.H*(.2+Math.random()*.45),r:16+Math.random()*14,l:3.5});
     F.shake=.25;snd(90,.2,'sawtooth',.15);try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}}}
   for(let i=F.splat.length-1;i>=0;i--){F.splat[i].l-=dt;if(F.splat[i].l<=0)F.splat.splice(i,1)}
-  for(const b of F.bar)if(b.on&&b.fuse>=0){b.fuse-=dt;if(b.fuse<0){b.on=false;blast(b.x,b.z,2.8)}}
-  if(F.ball){const b=F.ball;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.vy-=12*dt;if(b.y<=0){F.ball=null;blast(b.x,b.z,1.2)}}
-  if(!F.done&&((alive===0&&busy===0&&!(F.comboT>0))||F.left<=0)){F.done=true;const me=F;setTimeout(()=>{if(F===me)endFight()},700)}
-  drawFight(dt);$('fTop').textContent=(F.boss?(F.boss.king?'👑 TRILO-KÖNIG ':'👑 ISOTELUS REX ')+F.boss.hp+'/'+F.boss.max:F.solo?'EINZELGÄNGER '+Math.max(0,F.tr[0].hp)+'/'+F.tr[0].max:'BANDE '+F.got.length+'/'+F.tr.length)+(F.boss?'':' · St. '+(F.lv+1))+' · '+Math.max(0,Math.ceil(F.left))+' s';
+  for(const b of F.bar)if(b.on&&b.fuse>=0){b.fuse-=dt;if(b.fuse<0){b.on=false;blast(b.x,b.z,2.8,5)}}
+  if(F.ball){const b=F.ball;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.vy-=12*dt;if(b.y<=0){F.ball=null;const w=wBest('c');blast(b.x,b.z,w.R,w.d)}}
+  if(!F.done&&((alive===0&&busy===0&&!(F.comboT>0))||F.left<=0||F.house<=0)){F.done=true;const me=F;setTimeout(()=>{if(F===me)endFight()},700)}
+  drawFight(dt);$('fTop').textContent=(F.boss?(F.boss.king?'👑 TRILO-KÖNIG ':'👑 ISOTELUS REX ')+F.boss.hp+'/'+F.boss.max:F.raid?'🏠 '+Math.ceil(F.house)+' % · ANGREIFER '+(F.tr.length-F.got.length):F.solo?'EINZELGÄNGER '+Math.max(0,F.tr[0].hp)+'/'+F.tr[0].max:'BANDE '+F.got.length+'/'+F.tr.length)+(F.boss?'':' · St. '+(F.lv+1))+' · '+Math.max(0,Math.ceil(F.left))+' s';
 }
 function bossDmg(n,p){const B=F.boss;B.hp=Math.max(0,B.hp-n);B.flash=.25;puff(p,12,DUST,1.5);snd(240,.12,'square',.14);
   if(B.hp<=0){B.die=0;puff(p,50,FIRE,3);boomTxt(B.king?'KÖNIG BESIEGT!':'REX BESIEGT!');for(const m of F.tr)if(!m.st)hitM(m,2);F.shake=.6;[262,330,392,523].forEach((q,i)=>setTimeout(()=>snd(q,.25,'square',.12),i*120))}else boomTxt('−'+n)}
@@ -891,6 +966,10 @@ function drawFight(dt){
     const gg=c.createLinearGradient(0,hor,0,H);gg.addColorStop(0,'#f1dc9c');gg.addColorStop(1,'#d4a94f');c.fillStyle=gg;c.fillRect(-9,hor,W+18,H-hor+9);
     c.fillStyle='rgba(120,80,20,.09)';for(let y=Math.max(hor,-9);y<H+9;y+=.5){if(Math.floor(CAMH*F.f/(y-hor+.5)*.8)%2)c.fillRect(-9,y,W+18,.5)}
   }
+  if(F.raid){const p=prj(0,0,13);if(p){const u=p.k*2.6,h=F.house/100;c.fillStyle='#f8e7c9';c.strokeStyle='#5b3a1a';c.lineWidth=1;c.fillRect(p.x-u,p.y-u*1.3,2*u,u*1.3);c.strokeRect(p.x-u,p.y-u*1.3,2*u,u*1.3); // das eigene Haus
+    c.fillStyle='#c2410c';c.beginPath();c.moveTo(p.x-u*1.2,p.y-u*1.3);c.lineTo(p.x,p.y-u*2.3);c.lineTo(p.x+u*1.2,p.y-u*1.3);c.closePath();c.fill();c.stroke();c.fillStyle='#7c4a21';c.fillRect(p.x-u*.2,p.y-u*.7,u*.4,u*.7);c.fillStyle=h>.5?'#7dd3fc':'#1e293b';c.fillRect(p.x-u*.75,p.y-u,u*.38,u*.38);c.fillStyle=h>.25?'#7dd3fc':'#1e293b';c.fillRect(p.x+u*.37,p.y-u,u*.38,u*.38);
+    if(h<.75){c.strokeStyle='#3b230f';c.lineWidth=1.2;c.beginPath();c.moveTo(p.x-u*.5,p.y-u*1.3);c.lineTo(p.x-u*.35,p.y-u*.95);c.lineTo(p.x-u*.5,p.y-u*.5);if(h<.4){c.moveTo(p.x+u*.9,p.y-u*1.2);c.lineTo(p.x+u*.6,p.y-u*.5);c.lineTo(p.x+u*.8,p.y-u*.1)}c.stroke()}
+    if(F.fence){c.fillStyle='#b45309';for(let i=-5;i<=5;i++)c.fillRect(p.x+i*u*.3-u*.09,p.y-u*.45,u*.18,u*.5);c.fillRect(p.x-u*1.6,p.y-u*.3,u*3.2,u*.1)}}}
   for(const k of F.crat){const p=prj(k.x,0,k.z);if(p){c.fillStyle='rgba(20,15,10,.6)';c.beginPath();c.ellipse(p.x,p.y,k.r*p.k,k.r*p.k*.3,0,0,7);c.fill()}}
   if(F.charge>=0&&!F.ball){const a=aim(Math.min(1,(F.t-F.charge)/.9)),p=prj(a.x,0,a.z);
     if(p){c.strokeStyle='#e63b2e';c.lineWidth=Math.max(1,p.k*.12);const r=p.k*.6;c.beginPath();c.moveTo(p.x-r,p.y-r*.3);c.lineTo(p.x+r,p.y+r*.3);c.moveTo(p.x+r,p.y-r*.3);c.lineTo(p.x-r,p.y+r*.3);c.stroke()}}
@@ -898,13 +977,13 @@ function drawFight(dt){
   for(const m of F.tr)if(m.st<3){const p=prj(m.x,m.y,m.z);if(p)obj.push({p,m})}
   for(const b of F.bar)if(b.on){const p=prj(b.x,0,b.z);if(p)obj.push({p,b})}
   if(F.ball){const p=prj(F.ball.x,F.ball.y,F.ball.z);if(p)obj.push({p,ball:1})}
-  if(F.ally){const p=prj(F.ally.x,0,F.ally.z);if(p&&p.zc>1.2)obj.push({p,ally:1})}
+  if(F.ally&&!F.ally.dead){const p=prj(F.ally.x,0,F.ally.z);if(p&&p.zc>1.2)obj.push({p,ally:1})}
   if(F.boss&&(F.boss.hp>0||F.boss.die<1.5)){const p=prj(F.boss.x,0,F.boss.z);if(p)obj.push({p,boss:1})}
   for(const m of F.mud){const p=prj(m.x*(1-m.t),1.2+.3*m.t+Math.sin(m.t*Math.PI)*1.5,m.z*(1-m.t)+.6*m.t);if(p)obj.push({p,mud:1})}
   obj.sort((a,b)=>b.p.zc-a.p.zc);
   for(const o of obj){const p=o.p;
     if(o.boss){drawBoss(c,p);continue}
-    if(o.ally){const A=F.ally,k=p.k*(F.ham?.0135:.02);c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(p.x,p.y,70*k,12*k,0,0,7);c.fill();c.save();c.translate(p.x,p.y);c.scale(k*A.dir,k);if(A.t>0)c.rotate(-A.t*.6);drawDino(c,A.k,{w:A.ph,jaw:A.st===1?1:A.t*2});c.restore();continue}
+    if(o.ally){const A=F.ally,k=p.k*(F.ham?.0135:.02)*ATK[A.k].g;c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(p.x,p.y,70*k,12*k,0,0,7);c.fill();c.save();c.translate(p.x,p.y);c.scale(k*A.dir,k);if(A.t>0)c.rotate(-A.t*.6);drawDino(c,A.k,{w:DINO[A.k].fl?F.t*7:A.ph,jaw:A.st===1?1:A.t*2,col:A.fl>0?'#ff8a8a':null});c.restore();if(F.boss){const w=90*k,y=p.y-142*k;c.fillStyle='rgba(15,23,42,.75)';c.fillRect(p.x-w/2-.7,y-.7,w+1.4,3.4);c.fillStyle=A.hp>A.max/2?'#38bdf8':'#fb923c';c.fillRect(p.x-w/2,y,w*Math.max(0,A.hp)/A.max,2)}continue}
     if(o.mud){c.fillStyle='#5b3a1a';c.beginPath();c.arc(p.x,p.y,Math.min(40,p.k*.22),0,7);c.fill();continue}
     if(o.m){const g=prj(o.m.x,0,o.m.z);if(g){c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(g.x,g.y,p.k*.3,p.k*.08,0,0,7);c.fill()}
       if(o.m.st===1&&o.m.q>=1){c.fillStyle='#9a8f80';c.fillRect(p.x-p.k*.5,p.y-p.k*.14,p.k,p.k*.18)}
@@ -916,11 +995,14 @@ function drawFight(dt){
   for(let i=F.parts.length-1;i>=0;i--){const q=F.parts[i];q.l-=dt;if(q.l<=0){F.parts.splice(i,1);continue}q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=160*dt;c.fillStyle=q.c;c.fillRect(q.x,q.y,q.s,q.s)}
   for(let i=F.txt.length-1;i>=0;i--){const q=F.txt[i];q.l-=dt;if(q.l<=0){F.txt.splice(i,1);continue}q.y-=dt*18;c.globalAlpha=Math.min(1,q.l*2);c.font='900 11px sans-serif';c.textAlign='center';c.lineWidth=2.5;c.strokeStyle='#0f172a';c.strokeText(q.t,q.x,q.y);c.fillStyle='#ffd23f';c.fillText(q.t,q.x,q.y);c.textAlign='start';c.globalAlpha=1}
   for(const q of F.splat){c.globalAlpha=Math.min(1,q.l)*.92;c.fillStyle='#5b3a1a';for(const[a,b,r]of[[0,0,1],[.7,.5,.5],[-.6,.7,.4],[.2,-.8,.35]]){c.beginPath();c.arc(q.x+a*q.r,q.y+b*q.r,q.r*r,0,7);c.fill()}}c.globalAlpha=1;
+  if(F.raid){c.fillStyle='rgba(15,23,42,.8)';c.beginPath();c.roundRect(20,30,W-40,8,4);c.fill();if(F.house>0){c.fillStyle=F.house>50?'#4ade80':F.house>25?'#facc15':'#ef4444';c.beginPath();c.roundRect(21,31,Math.max(6,(W-42)*F.house/100),6,3);c.fill()}}
+  if(F.slow>0){c.fillStyle='rgba(120,190,40,'+Math.min(.22,F.slow*.1)+')';c.fillRect(-20,-20,W+40,H+40)}
+  if(F.zap>0){c.strokeStyle='#fef08a';c.lineWidth=2;for(let i=0;i<5;i++){let x=W*(i+.5)/5,y=hor-30;c.beginPath();c.moveTo(x,y);while(y<H*.85){x+=(Math.random()-.5)*22;y+=14;c.lineTo(x,y)}c.stroke()}}
   if(F.boss){c.fillStyle='rgba(15,23,42,.8)';c.beginPath();c.roundRect(20,30,W-40,8,4);c.fill();if(F.boss.hp>0){c.fillStyle='#ef4444';c.beginPath();c.roundRect(21,31,(W-42)*F.boss.hp/F.boss.max,6,3);c.fill()}}
   c.strokeStyle='#fff';c.lineWidth=1;c.strokeRect(W/2-3.5,H/2-3.5,7,7);
   if(F.ham){c.save();c.translate(W*.86,H+6);c.rotate(-.25-Math.sin(F.swing*Math.PI)*1.15);
-    c.fillStyle='#7a4a21';c.fillRect(-4,-H*.42,8,H*.42);c.fillStyle='#c98f4e';c.fillRect(-24,-H*.42-16,48,30);c.strokeStyle='#3b230f';c.lineWidth=2;c.strokeRect(-24,-H*.42-16,48,30);c.fillStyle='#a8713a';c.fillRect(-24,-H*.42-6,48,3);c.restore()}
-  else{const r=F.recoil*8;c.fillStyle='#343a40';c.beginPath();c.moveTo(W/2-16,H+4);c.lineTo(W/2-10,H-36+r);c.lineTo(W/2+10,H-36+r);c.lineTo(W/2+16,H+4);c.fill();c.fillStyle='#111';c.fillRect(W/2-12,H-40+r,24,6);
+    c.fillStyle='#7a4a21';c.fillRect(-4,-H*.42,8,H*.42);{const w=wBest('h').id;c.fillStyle=w==='h3'?'#facc15':w==='h2'?'#94a3b8':'#c98f4e'}c.fillRect(-24,-H*.42-16,48,30);c.strokeStyle='#3b230f';c.lineWidth=2;c.strokeRect(-24,-H*.42-16,48,30);c.fillStyle='#a8713a';c.fillRect(-24,-H*.42-6,48,3);c.restore()}
+  else{const r=F.recoil*8;{const w=wBest('c').id;c.fillStyle=w==='c3'?'#b91c1c':w==='c2'?'#1d4ed8':'#343a40'}c.beginPath();c.moveTo(W/2-16,H+4);c.lineTo(W/2-10,H-36+r);c.lineTo(W/2+10,H-36+r);c.lineTo(W/2+16,H+4);c.fill();c.fillStyle='#111';c.fillRect(W/2-12,H-40+r,24,6);
     if(F.charge>=0){const ch=Math.min(1,(F.t-F.charge)/.9);c.fillStyle='#0b0b12';c.fillRect(W/2-22,H-54,44,7);c.fillStyle=ch<1?'#ffd23f':'#e63b2e';c.fillRect(W/2-20,H-52,40*ch,3)}}
 }
 fcv.addEventListener('pointerdown',e=>{if(!F||F.done)return;F.pd=[e.clientX,e.clientY];F.mv=0;if(!F.ham&&!F.ball)F.charge=F.t});
@@ -930,14 +1012,15 @@ fcv.addEventListener('pointerup',()=>{if(!F||!F.pd)return;F.pd=null;if(F.done)re
 function stopCam(){const st=vid.srcObject;if(st){st.getTracks().forEach(t=>t.stop());vid.srcObject=null}vid.style.display='none'}
 async function camOn(){try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});vid.srcObject=st;vid.style.display='block';await vid.play();if(F){F.cam=true;S.cam=true;save()}else stopCam()}catch(e){toast('Kamera nicht verfügbar');S.cam=false;save()}}
 $('fCam').onclick=()=>{if(!F)return;if(F.cam){F.cam=false;S.cam=false;save();stopCam()}else camOn()};
-$('fX').onclick=()=>{if(F&&!F.done){F.done=true;endFight()}};
+$('fX').onclick=()=>{if(F&&!F.done){if(F.raid&&!confirm('Wenn du jetzt fliehst, klaut die Bande deine Funde! Wirklich fliehen?'))return;if(!F||F.done)return;F.done=true;endFight()}};
 function endFight(){
   if(!F)return;const f=F;F=null;removeEventListener('deviceorientation',onOri);removeEventListener('devicemotion',onMotion);stopCam();show('fight',false);
+  if(f.broke)setTimeout(()=>toast('🦴 Dein '+DINO[f.broke].n+' ist zerbrochen! '+(dHave(f.broke)===6?'Setz ihn in der Sammlung wieder zusammen.':'Such neu: '+DINO[f.broke].b.filter((_,i)=>!dOf(f.broke).b[i]).join(', ')),7000),1200);
   if(f.boss&&f.boss.king){const win=f.boss.hp<=0,xp=win?1000:0,l0=level();if(win){S.caught[f.s.id]=f.s.until;S.king=(S.king||0)+1;S.xp+=xp}save();
     const c=$('cImg').getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,400,400);drawTrilo(c,200,385,330,0,'#ffd76a',0);c.font='90px sans-serif';c.textAlign='center';c.fillText('👑',200,95);
     $('cNew').textContent=win?'👑 Der Trilo-König ist gestürzt! 👑':'Der Trilo-König lacht dich aus!';$('cName').textContent='Trilo-König';$('cRar').textContent='König der Bande';$('cRar').style.background='#7c3aed';
     $('cMeta').textContent=win?'Besiegte Könige: '+S.king:'Er hatte noch '+f.boss.hp+' von '+f.boss.max+' Lebenspunkten';
-    $('cFact').textContent=win?'Die Bande sucht sich jetzt einen neuen König – und der wird noch stärker sein!':'Er wartet noch an derselben Stelle. Tipp: Nimm einen Dino als Mitkämpfer mit und triff die Sprengfässer.';
+    $('cFact').textContent=win?'Die Bande sucht sich jetzt einen neuen König – und der wird noch stärker sein!':'Er wartet noch an derselben Stelle. Tipp: Nimm einen Dino mit, aber schlag nicht zu, solange er vorne angreift – sonst zerbricht er.';
     $('xpGain').textContent=win?'+'+xp+' Punkte'+(level()>l0?' · Aufstieg: '+title()+'!':''):'';$('cOk').textContent='Weiter!';show('card');hud();return}
   if(f.boss){const win=f.boss.hp<=0,xp=win?300:0,l0=level();
     if(win){S.caught[f.s.id]=f.s.until;S.boss=(S.boss||0)+1;S.found.isotelus=(S.found.isotelus||0)+1;S.xp+=xp}save();
@@ -946,8 +1029,8 @@ function endFight(){
     $('cMeta').textContent=win?(f.ham?'Mit dem Holzhammer bezwungen':'Mit der Kanone bezwungen'):'Er hatte noch '+f.boss.hp+' von '+f.boss.max+' Lebenspunkten';
     $('cFact').textContent=win?'Er hinterlässt dir ein legendäres Isotelus-Fossil für die Sammlung. Besiegte Endgegner: '+S.boss+'.':'Er wartet noch an derselben Stelle – versuch es gleich noch einmal! Tipp: Sprengfässer machen besonders viel Schaden, und wenn er sich eingräbt, ist er nicht zu treffen.';
     $('xpGain').textContent=win?'+'+xp+' Punkte'+(level()>l0?' · Aufstieg: '+title()+'!':''):'';$('cOk').textContent='Weiter!';show('card');hud();return}
-  const n=f.got.length,all=n===f.tr.length,close=f.near?f.byH:0,lvu=gLvl(),xp=n*(30+5*f.lv)*(f.solo?2:1)+close*30+(all?40:0),l0=level();
-  S.caught[f.s.id]=f.s.until;for(const i of f.got)S.gang[i]=(S.gang[i]||0)+1;S.xp+=xp;
+  const n=f.got.length,all=n===f.tr.length,close=f.near?f.byH:0,lvu=gLvl(),xp=n*(30+5*f.lv)*(f.solo?2:1)+close*30+(all?(f.raid?240:40):0),l0=level();
+  let stolen=[];if(f.raid){S.raid=null;S.raidN=0;if(all)S.raids=(S.raids||0)+1;else stolen=steal(f.tr.length-n)}else S.caught[f.s.id]=f.s.until;for(const i of f.got)S.gang[i]=(S.gang[i]||0)+1;S.xp+=xp;
   let king=false;if(all){S.gtot=(S.gtot||0)+1;if(S.gtot%10===0&&pos){king=true;const b=Math.random()*6.28;S.kingG={id:'king'+Date.now(),lat:pos.lat+Math.cos(b)*25/111320,lon:pos.lon+Math.sin(b)*25/(111320*Math.cos(rad(pos.lat))),until:Date.now()+3*3600e3};setTimeout(()=>toast('👑 DER TRILO-KÖNIG IST DA!'),5200)}
     else if(gLvl()>lvu)setTimeout(()=>toast('Die Bande wird stärker: Stufe '+(gLvl()+1)+'!'),5200)}
   if(n){S.gwins=(S.gwins||0)+1; // nach jedem dritten gewonnenen Bandenkampf taucht der Endgegner auf
@@ -961,9 +1044,35 @@ function endFight(){
   $('cName').textContent=n+' von '+f.tr.length+' geschnappt';$('cRar').textContent=(f.solo?'Einzelgänger':'Trilo-Bande')+' · Stufe '+(f.lv+1);$('cRar').style.background='#ff5fa2';
   $('cMeta').textContent=(f.byD?DINO[f.ally.k].e+' Dein '+DINO[f.ally.k].n+' hat '+f.byD+' erledigt! ':'')+(f.byD&&!f.byH&&!f.byC?'':f.byH&&f.byC?'Mit Holzhammer und Kanone erwischt':(n?f.byH:f.ham)?'Mit dem Holzhammer platt geklopft':'Mit der Kanone weggepustet');
   $('cFact').textContent=n?'In deiner Sammlung: '+f.got.map(i=>GANG[i].n).join(', ')+'.':'Wechsle beim nächsten Mal die Waffe oder ziele ein Stück vor die Bande.';
+  if(f.raid){$('cNew').textContent=all?'🏠 Zuhause verteidigt! 🏠':'🏠 Die Bande hat dein Zuhause geplündert!';$('cRar').textContent='Angriff auf dein Zuhause · Stufe '+(f.lv+1);$('cRar').style.background='#dc2626';
+    $('cFact').textContent=all?'Super gekämpft! Alle deine Funde sind sicher. Jetzt gibt es draußen wieder etwas zum Ausgraben.':(stolen.length?'Geklaut: '+stolen.map(i=>BYID[i].name).join(', ')+'.':'Zum Glück haben sie keine Fossilien gefunden.')+' Tipp: Im Shop gibt es stärkere Waffen und einen Schutzzaun.'}
   $('xpGain').textContent='+'+xp+' Punkte'+(all?' (mit Bonus)':'')+(close?' · Hammer aus der Nähe ×2':'')+(level()>l0?' · Aufstieg: '+title()+'!':'');$('cOk').textContent='Weiter!';show('card');hud();
   if(n)[523,659,784,1047].forEach((q,i)=>setTimeout(()=>snd(q,.2,'sine',.12),i*110));
 }
+
+// ---------- Shop am Startpunkt: Fossilien gegen Waffen ----------
+const WP={h:[{id:'h1',n:'Hammer',e:'🔨',d:2,w:0},{id:'h2',n:'Eisenhammer',e:'⚒️',d:4,w:.04,p:12,t:'Haut doppelt so fest zu wie der Holzhammer.'},{id:'h3',n:'Blitzhammer',e:'⚡',d:5,w:.3,p:35,t:'Trifft alle vor dir auf einmal.'}],
+ c:[{id:'c1',n:'Kanone',e:'💣',d:3,R:1.2},{id:'c2',n:'Riesenkanone',e:'🧨',d:5,R:1.7,p:18,t:'Dickere Kugeln, größerer Einschlag.'},{id:'c3',n:'Raketenwerfer',e:'🚀',d:8,R:2.4,p:50,t:'Der größte Wumms. Vorsicht mit deinem Dino!'}]};
+const ITEMS=[{id:'stink',n:'Stinkbombe',e:'💨',p:5,t:'Alle Gegner torkeln 10 Sekunden langsam herum. Einmal benutzbar.'},{id:'zaun',n:'Schutzzaun',e:'🧱',p:6,t:'Beim nächsten Angriff hält dein Zuhause doppelt so lange.'},{id:'leim',n:'Knochenleim',e:'🩹',p:5,t:'Rettet deinen Dino einmal, wenn er im Kampf zerbricht.'}];
+const COIN=[1,2,4,10],wBest=t=>WP[t].filter(w=>!w.p||S.weap[w.id]).pop();
+function steal(n){ // zuerst doppelte Stuecke, Einzelstuecke nur, wenn nichts anderes da ist
+  const out=[];for(let i=0;i<n;i++){let l=Object.keys(S.found).filter(k=>BYID[k]&&S.found[k]>1);if(!l.length)l=Object.keys(S.found).filter(k=>BYID[k]);if(!l.length)break;const k=l[Math.floor(Math.random()*l.length)];if(--S.found[k]<=0)delete S.found[k];out.push(k)}return out}
+function stinkTxt(){const n=S.item.stink||0;$('fStink').style.display=n?'':'none';$('fStink').textContent='💨 '+n}
+$('fStink').onclick=()=>{if(!F||F.done||F.slow>0||!(S.item.stink>0))return;S.item.stink--;save();F.slow=10;stinkTxt();boomTxt('PUUUPS!');snd(65,.7,'sawtooth',.2)};
+function openShop(){
+  const d=homeD();if(!pos||!S.home)return toast('Erst brauchst du einen Standort');if(d>HOMER)return toast('Den Shop gibt es nur an deinem Startpunkt – noch '+Math.round(d-HOMER+1)+' m');shopDraw();show('shop')}
+function shopDraw(){
+  $('shC').textContent=S.coin||0;const L=$('shW');L.innerHTML='';
+  const row=(o,own,txt,buy)=>{const r=document.createElement('div'),a=document.createElement('span'),b=document.createElement('button');r.className='row';a.innerHTML='<b>'+o.e+' '+o.n+'</b><br><small>'+o.t+'</small>';b.textContent=own?txt:'🪙 '+o.p;b.style.whiteSpace='nowrap';b.disabled=own;b.style.opacity=own||(S.coin||0)>=o.p?1:.5;b.onclick=()=>{if(own)return;if((S.coin||0)<o.p)return toast('Dir fehlen noch '+(o.p-(S.coin||0))+' Taler');S.coin-=o.p;buy();save();snd(880,.12,'sine',.12);snd(1175,.2,'sine',.12);toast(o.e+' '+o.n+' gekauft!');shopDraw()};r.append(a,b);L.appendChild(r)};
+  for(const w of WP.h.concat(WP.c))if(w.p)row(w,!!S.weap[w.id],'✔ gehört dir',()=>S.weap[w.id]=1);
+  for(const i of ITEMS)row({...i,n:i.n+(S.item[i.id]?' (du hast '+S.item[i.id]+')':'')},false,'',()=>S.item[i.id]=(S.item[i.id]||0)+1);
+  const g=$('shG');g.innerHTML='';const dbl=Object.keys(S.found).reduce((a,k)=>a+(BYID[k]?(S.found[k]-1)*COIN[BYID[k].rar]:0),0);$('shD').style.display=dbl?'':'none';$('shD').textContent='Alle doppelten eintauschen (+'+dbl+' 🪙)';
+  for(const sp of SPECIES){const n=S.found[sp.id];if(!n)continue;const d=document.createElement('div'),c=document.createElement('canvas');d.className='cell';d.style.borderColor=RAR[sp.rar].c;c.width=c.height=160;c.getContext('2d').drawImage(thumb(sp,160),0,0);d.append(c,sp.name.split(' ')[0]+' ×'+n+' · 🪙 '+COIN[sp.rar]);
+    d.onclick=()=>{if(S.found[sp.id]===1&&!confirm('Das ist dein letzter '+sp.name+'. Wirklich eintauschen? Dann fehlt er in deiner Sammlung.'))return;if(--S.found[sp.id]<=0)delete S.found[sp.id];S.coin=(S.coin||0)+COIN[sp.rar];save();snd(1047,.1,'sine',.1);shopDraw();hud()};g.appendChild(d)}
+  if(!g.children.length)g.textContent='Noch keine Fossilien – geh erst graben!';
+}
+$('shD').onclick=()=>{let c=0;for(const k in S.found)if(BYID[k]&&S.found[k]>1){c+=(S.found[k]-1)*COIN[BYID[k].rar];S.found[k]=1}S.coin=(S.coin||0)+c;save();snd(1047,.2,'sine',.12);shopDraw()};
+$('bShop').onclick=openShop;$('shX').onclick=()=>show('shop',false);
 
 // ---------- Ausgrabe-Minispiele: 1 Meissel (Timing), 2 Puzzle (Bruchstuecke), 3 Steinbruch (Bloecke) ----------
 function gameStart(rr){
@@ -1025,7 +1134,7 @@ function gameTap(e){
 
 // ---------- Einhorn und Regenbogen (nur mit bestandenem Quiz) ----------
 const RB=['#ef4444','#f97316','#facc15','#22c55e','#06b6d4','#3b82f6','#a855f7'];
-function nm(s){return s.king?'Trilo-König':s.dino?DINO[s.dino].n+'-Knochen':s.solo?'Einzelgänger':s.boss?'Isotelus Rex':s.spec?(s.spec==='U'?'Einhorn':'Regenbogen'):s.gang?'Trilo-Bande':'Fossil'}
+function nm(s){return s.raid?'Angriff auf dein Zuhause':s.king?'Trilo-König':s.dino?DINO[s.dino].n+'-Knochen':s.solo?'Einzelgänger':s.boss?'Isotelus Rex':s.spec?(s.spec==='U'?'Einhorn':'Regenbogen'):s.gang?'Trilo-Bande':'Fossil'}
 function drawRainbow(c,R){
   c.lineCap='butt';RB.forEach((col,i)=>{c.beginPath();c.arc(0,R*.4,R*(.92-i*.095),Math.PI,2*Math.PI);c.lineWidth=R*.1;c.strokeStyle=col;c.stroke()});
   c.fillStyle='#fff';c.strokeStyle='#cbd5e1';c.lineWidth=R*.03;
@@ -1106,10 +1215,11 @@ function quizWin(){
 // ---------- Level / Sammlung ----------
 function level(){return 1+Math.floor(Math.sqrt(S.xp/40))}
 function title(){return TITLES[Math.min(TITLES.length-1,Math.floor((level()-1)/2))]}
+const raidTxt=k=>'Noch '+k+(k===1?' Fund':' Funde')+', bis die Trilo-Bande herausgefunden hat, wo du wohnst!';
 function hud(){
   const L=level(),a=40*(L-1)**2,b=40*L*L;
   $('lvlT').textContent='Stufe '+L+' · '+title();$('xpB').style.width=((S.xp-a)/(b-a)*100)+'%';
-  $('cnt').textContent=Object.keys(S.found).length+' von '+SPECIES.length+' Arten · '+S.xp+' Punkte · Bande in '+(3-(S.digs||0))+(3-(S.digs||0)===1?' Fund':' Funden');
+  $('cnt').textContent=Object.keys(S.found).length+' von '+SPECIES.length+' Arten · '+S.xp+' Punkte · '+(S.raid?'🏠🚨 Dein Zuhause wird angegriffen!':RAIDAT-(S.raidN||0)<=3?'⚠️ '+raidTxt(RAIDAT-(S.raidN||0)):'Bande in '+(3-(S.digs||0))+(3-(S.digs||0)===1?' Fund':' Funden')+' · Angriff in '+(RAIDAT-(S.raidN||0)));
 }
 $('bCol').onclick=()=>{
   const g=$('grid');g.innerHTML='';
@@ -1182,16 +1292,17 @@ $('frF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)re
 $('frX').onclick=()=>{S.fr=[];frN=-1;save();frTxt();toast('Adressen gelöscht')};
 
 // ---------- Sicherung des Spielstands (Eltern-Handy oder Datei) ----------
-const BKEY='trilobitenforce-sicherungen',BF=['xp','digs','gwins','boss','gtot','king','dino','ally','radius','swing','cam','found','gang','spec','home','zones'];let bkLast=0,bkBusy=false;
+const BKEY='trilobitenforce-sicherungen',BF=['raidN','raid','raids','coin','weap','item','xp','digs','gwins','boss','gtot','king','dino','ally','radius','swing','cam','found','gang','spec','home','zones'];let bkLast=0,bkBusy=false;
 const bkTime=ts=>new Date(ts).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 const bkArt=st=>Object.keys(st.found||{}).length;
 function bkState(){const o={};for(const k of BF)if(S[k]!=null)o[k]=S[k];return o}
-const bkSig=()=>JSON.stringify([S.xp,S.found,S.gang,S.spec,S.boss,S.zones]);
+const bkSig=()=>JSON.stringify([S.xp,S.found,S.gang,S.spec,S.boss,S.zones,S.coin,S.weap,S.item,S.dino,S.raid]);
 function bkClean(st){ // nur bekannte Felder mit gueltigen Werten uebernehmen
   if(!st||typeof st!=='object'||!Number.isFinite(st.xp)||st.xp<0)return null;const num=v=>Number.isFinite(v)&&v>0?Math.floor(v):0,o={xp:Math.floor(st.xp),found:{},gang:{},spec:{},zones:[]};
   for(const[k,ok]of[['found',i=>BYID[i]],['gang',i=>GANG[i]],['spec',i=>i==='U'||i==='R']])for(const i of Object.keys(st[k]||{}))if(ok(i)&&num(st[k][i]))o[k][i]=num(st[k][i]);
   for(const k of['digs','gwins','boss'])o[k]=num(st[k]);o.digs=Math.min(2,o.digs);o.gwins=Math.min(2,o.gwins);
-  if(st.gtot!=null)o.gtot=num(st.gtot);o.king=num(st.king);o.dino={};for(const k in DINO){const d=st.dino&&st.dino[k];if(d&&Array.isArray(d.b)&&d.b.length===6){const b=d.b.map(num);o.dino[k]={b,done:!!d.done&&b.every(x=>x>0)}}}o.ally=DINO[st.ally]?st.ally:null;
+  o.raidN=Math.min(RAIDAT-1,num(st.raidN));o.raids=num(st.raids);o.coin=num(st.coin);o.raid=st.raid&&typeof st.raid.id==='string'&&/^raid\d+$/.test(st.raid.id)?{id:st.raid.id}:null;o.weap={};o.item={};for(const w of WP.h.concat(WP.c))if(w.p&&st.weap&&st.weap[w.id])o.weap[w.id]=1;for(const i of ITEMS)if(st.item&&num(st.item[i.id]))o.item[i.id]=num(st.item[i.id]);
+  if(st.gtot!=null)o.gtot=num(st.gtot);o.king=num(st.king);o.dino={};for(const k in DINO){const d=st.dino&&st.dino[k];if(d&&Array.isArray(d.b)&&d.b.length===6){const b=d.b.map(num);o.dino[k]={b,done:!!d.done&&b.every(x=>x>0),rep:!!d.rep}}}o.ally=DINO[st.ally]?st.ally:null;
   if([0,300,500,1000,2000].includes(st.radius))o.radius=st.radius;for(const k of['swing','cam'])o[k]=!!st[k];
   const geo=z=>z&&Number.isFinite(z.lat)&&Number.isFinite(z.lon)&&Math.abs(z.lat)<85&&Math.abs(z.lon)<=180;
   if(geo(st.home))o.home={lat:st.home.lat,lon:st.home.lon};
